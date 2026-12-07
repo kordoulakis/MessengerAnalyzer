@@ -118,7 +118,7 @@ export function keywordMentions(
 }
 
 /** Compare strings by code point (Polars sorts UTF-8 bytes; JS `<` sorts UTF-16 units). */
-function compareCodePoints(a: string, b: string): number {
+export function compareCodePoints(a: string, b: string): number {
   const n = Math.min(a.length, b.length);
   for (let i = 0; i < n; i++) {
     let x = a.charCodeAt(i);
