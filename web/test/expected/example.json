@@ -7,7 +7,19 @@
       "Bro bro",
       "Bro"
     ],
-    "messages": 2
+    "messages": 2,
+    "ts": [
+      1598389450314,
+      1598389452333
+    ],
+    "senders": [
+      "Bro bro",
+      "Bro"
+    ],
+    "kinds": [
+      "text",
+      "text"
+    ]
   },
   "dashboard": {
     "kpis": [

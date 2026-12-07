@@ -7,7 +7,25 @@
       "Ana",
       "Βασίλης"
     ],
-    "messages": 4
+    "messages": 4,
+    "ts": [
+      1772355600000,
+      1772355660000,
+      1772355720000,
+      1772355840000
+    ],
+    "senders": [
+      "Ana",
+      "Ana",
+      "Βασίλης",
+      "Ana"
+    ],
+    "kinds": [
+      "photo",
+      "text",
+      "share",
+      "text"
+    ]
   },
   "dashboard": {
     "kpis": [

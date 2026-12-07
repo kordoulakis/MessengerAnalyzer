@@ -7,7 +7,25 @@
       "Ana",
       "Ben"
     ],
-    "messages": 4
+    "messages": 4,
+    "ts": [
+      1675102380000,
+      1675115940000,
+      1675116300000,
+      1675116360000
+    ],
+    "senders": [
+      "Ana",
+      "Ben",
+      "Ben",
+      "Ana"
+    ],
+    "kinds": [
+      "text",
+      "other",
+      "photo",
+      "unsent"
+    ]
   },
   "dashboard": {
     "kpis": [

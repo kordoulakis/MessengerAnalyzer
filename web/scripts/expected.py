@@ -151,6 +151,10 @@ def main() -> None:
                 "platform": conv.platform,
                 "participants": list(conv.participants),
                 "messages": len(conv),
+                # One entry per message in conversation order.
+                "ts": conv.messages["timestamp"].dt.epoch("ms").to_list(),
+                "senders": conv.messages["sender"].to_list(),
+                "kinds": conv.messages["kind"].cast(str).to_list(),
             },
             "dashboard": dashboard(conv, ChartOptions()),
             "search": search(conv, keywords),
