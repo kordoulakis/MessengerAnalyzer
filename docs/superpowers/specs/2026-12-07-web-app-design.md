@@ -1,6 +1,7 @@
 # Nostos web app — design
 
-Status: approved · 2026-12-07
+Status: approved · 2026-12-07 · design language, theme toggle and loading
+progress added 2026-12-07
 
 ## Intent
 
@@ -43,7 +44,8 @@ browser tab. There is no backend.
 
 - Changing the Python package. It stays as it is today and keeps working; all new
   functionality is built only in the web app.
-- Accounts, saving results between visits, sharing links to results.
+- Accounts, saving results (or the theme choice) between visits, sharing links
+  to results.
 - Comparing several conversations or analysing a whole account at once (one
   conversation is analysed at a time).
 - Facebook's HTML export format (only JSON; the app explains how to re-request
@@ -73,7 +75,8 @@ browser tab. There is no backend.
 - Must stay usable on chats of ~300,000 messages (the size the Python benchmark
   uses): parsing and analysis run off the main thread so the page never freezes.
 - Accessible: keyboard-usable drop area and search, data tables behind each chart
-  (as the Python dashboard has), light and dark theme following the system.
+  (as the Python dashboard has), light and dark themes that follow the system
+  by default, with a toggle (see "Design language").
 
 ## Approaches considered
 
@@ -182,6 +185,98 @@ both. Clearing the box returns to the dashboard.
 **Errors** are shown in plain words with what to do next: unrecognised files,
 an HTML (not JSON) Facebook export, an encrypted or empty WhatsApp file, files
 from more than one conversation.
+
+**Loading progress.** Opening a big download or a long chat takes seconds, so
+the loading screen says what is happening and how far along it is: "Reading
+your files (3 of 12)", then "Reading messages (120,000 so far)", then
+"Working out the numbers". A bar fills when the total is known and moves
+indeterminately when it is not.
+
+## Design language
+
+The web app keeps the Python dashboard's look and adds the logo's colour as a
+single accent. **The data is the loud part; the brand appears only where the
+user acts.**
+
+**Principles**
+- Quiet, warm-neutral surfaces, as in the Python dashboard. Charts keep their
+  validated categorical palette (`charts/theme.py`).
+- The accent (the logo's purple→magenta) marks what the user can act on or
+  what is active: the wordmark, the primary button, the drop area while
+  something is dragged over it, focus rings, links, the progress bar, chosen
+  controls. **It never appears inside a chart**, where it could be mistaken for a
+  participant's colour.
+- One primary (accent-filled) button per screen at most.
+- Plain, short copy in sentence case, speaking to the user as "you"; no
+  technical terms (say "download", not "archive"; "chat", not "conversation
+  folder").
+
+**Colour.** Neutrals are the Python dashboard's (`page`, `surface`, `text`,
+`text_secondary`, `muted`, `grid`, `axis`, `border` in `theme.py`). The accent
+is taken from the logo (`#b014cf` → `#c71f92`) and lightened for dark mode so
+that every pair meets WCAG AA:
+
+| Token | Light | Dark | Used for |
+|---|---|---|---|
+| `accent` | `#b014cf` | `#cc5fe9` | primary button fill, links, focus ring, progress fill, active borders |
+| `accent-hover` | `#9a12b5` | `#d77ff0` | primary button hover |
+| `on-accent` | `#ffffff` | `#0b0b0b` | text on an accent fill |
+| `accent-subtle` | `rgba(176,20,207,0.06)` | `rgba(204,95,233,0.12)` | drop area while dragging, selected row |
+| `accent-gradient` | `#b014cf → #c71f92` | `#cc5fe9 → #e85bb3` | the "Nostos" wordmark and favicon only |
+| `danger` | `#c62828` | `#ef7070` | error panel border and icon |
+
+Contrast: `accent` on `surface` is 5.3:1 in both modes; `on-accent` on `accent`
+is 5.5:1 (light) and 6.0:1 (dark).
+
+**Type.** IBM Plex Sans (variable, weights 100–700), self-hosted from the site.
+It covers Latin, Greek and Cyrillic, and browsers download only the scripts a
+page uses (Latin 46 KB, Greek 20 KB). Its digits are equal-width, so numbers
+line up in tiles and tables. Fallback: the Python dashboard's system stack.
+Charts use the same font.
+
+| Role | Size / line height | Weight |
+|---|---|---|
+| Wordmark (start screen) | 40 / 1.1 | 600, accent gradient |
+| Page title (chat name) | 28 / 1.2 | 600 |
+| KPI value | 26 / 1.25 | 600 |
+| Card title | 16 / 1.4 | 600 |
+| Body | 15 / 1.5 | 400 |
+| Small (labels, subtitles, buttons) | 13 / 1.4 | 400, 500 for buttons |
+| Note | 12 / 1.4 | 400 |
+
+**Space and shape.** A 4 px scale: 4, 8, 12, 16, 24, 32, 48, 64. Radius 8 for
+inputs and buttons, 12 for cards and the drop area, 999 for pills. Borders are
+1 px `border`. Content is at most 1200 px wide (start screen 640 px), with
+16 px side padding on phones. The card grid is the Python dashboard's (cards at
+least 480 px, wide charts span the row).
+
+**Components**
+- *Primary button*: accent fill, `on-accent` text, radius 8, 40 px tall
+  (44 px on touch screens).
+- *Secondary button*: surface fill, 1 px border, `text-2` text, pill (the
+  Python dashboard's toggle).
+- *Drop area*: 2 px dashed `axis` border, radius 12, centred copy and the
+  primary "Choose files" button. While dragging over: `accent` border,
+  `accent-subtle` fill.
+- *KPI tile, chart card, data table*: as in the Python dashboard.
+- *Chat list row*: full-width button, name in body text, section headings in
+  small `text-2`. Hover/focus: `accent-subtle` fill.
+- *Search field*: 40 px tall, radius 8, border `axis`, focus ring.
+- *Progress*: 4 px bar, radius 999, `grid` track, `accent` fill, label above.
+- *Error panel*: surface card with a 4 px `danger` left border, message,
+  then a secondary "Back" button.
+- *Theme toggle*: secondary pill in the header, "Theme: Auto" → "Light" →
+  "Dark" → "Auto". Auto follows the system. The choice lasts for the visit
+  only.
+
+**Focus and motion.** Every interactive element shows a 2 px `accent` outline
+with 2 px offset on `:focus-visible`. Hover and drag states fade over 150 ms;
+nothing else animates. With `prefers-reduced-motion`, nothing animates and the
+indeterminate progress bar is shown static.
+
+**Wordmark and favicon.** The start screen shows "Nostos" as text in the
+accent gradient (no image). The favicon is an SVG "N" in white on the accent
+gradient, radius 6 on a 32 × 32 square.
 
 ## Testing
 
