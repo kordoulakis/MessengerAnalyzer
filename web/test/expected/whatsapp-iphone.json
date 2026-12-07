@@ -1,0 +1,872 @@
+{
+  "tz": "Europe/Athens",
+  "conversation": {
+    "title": "whatsapp-iphone",
+    "platform": "whatsapp",
+    "participants": [
+      "Ana",
+      "Ben",
+      "Cam"
+    ],
+    "messages": 10
+  },
+  "dashboard": {
+    "kpis": [
+      {
+        "label": "Messages",
+        "value": "10",
+        "note": "3 participants"
+      },
+      {
+        "label": "Days",
+        "value": "2",
+        "note": "5 messages a day"
+      },
+      {
+        "label": "Typical reply",
+        "value": "1m 00s",
+        "note": "median of 6 replies"
+      },
+      {
+        "label": "Words per message",
+        "value": "5.7",
+        "note": "text messages only"
+      },
+      {
+        "label": "Busiest day",
+        "value": "04 Feb 2024",
+        "note": "8 messages"
+      }
+    ],
+    "charts": {
+      "activity": {
+        "title": "Messages over time",
+        "subtitle": "Messages each day, with a 30-day rolling average.",
+        "columns": [
+          "period",
+          "messages",
+          "average"
+        ],
+        "rows": [
+          [
+            "2024-02-03",
+            2,
+            2.0
+          ],
+          [
+            "2024-02-04",
+            8,
+            5.0
+          ]
+        ]
+      },
+      "monthly": {
+        "title": "Messages per month",
+        "subtitle": "Messages sent each month, stacked by participant.",
+        "columns": [
+          "period",
+          "Ana",
+          "Ben",
+          "Cam"
+        ],
+        "rows": [
+          [
+            "2024-02-01",
+            4,
+            5,
+            1
+          ]
+        ]
+      },
+      "share": {
+        "title": "Who does the talking",
+        "subtitle": "Each participant's share of the month's messages.",
+        "columns": [
+          "period",
+          "Ana",
+          "Ben",
+          "Cam"
+        ],
+        "rows": [
+          [
+            "2024-02-01",
+            40.0,
+            50.0,
+            10.0
+          ]
+        ]
+      },
+      "rhythm": {
+        "title": "Weekly rhythm",
+        "subtitle": "Messages by day of the week and hour of the day.",
+        "columns": [
+          "weekday",
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "06:00",
+          "07:00",
+          "08:00",
+          "09:00",
+          "10:00",
+          "11:00",
+          "12:00",
+          "13:00",
+          "14:00",
+          "15:00",
+          "16:00",
+          "17:00",
+          "18:00",
+          "19:00",
+          "20:00",
+          "21:00",
+          "22:00",
+          "23:00"
+        ],
+        "rows": [
+          [
+            "Monday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "Tuesday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "Wednesday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "Thursday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "Friday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "Saturday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0
+          ],
+          [
+            "Sunday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            8,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "participants": {
+        "title": "Messages per participant",
+        "subtitle": "Total messages sent by each person.",
+        "columns": [
+          "sender",
+          "messages",
+          "share"
+        ],
+        "rows": [
+          [
+            "Ben",
+            5,
+            0.5
+          ],
+          [
+            "Ana",
+            4,
+            0.4
+          ],
+          [
+            "Cam",
+            1,
+            0.1
+          ]
+        ]
+      },
+      "response-times": {
+        "title": "How fast people reply",
+        "subtitle": "Share of replies by time taken to reply.",
+        "columns": [
+          "bucket",
+          "Ana",
+          "Ben",
+          "Cam"
+        ],
+        "rows": [
+          [
+            "≤ 1 min",
+            1.0,
+            1.0,
+            0.0
+          ],
+          [
+            "1–5 min",
+            0.0,
+            0.0,
+            1.0
+          ],
+          [
+            "5–15 min",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            "15–60 min",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            "1–6 h",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            "6–24 h",
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            "> 1 day",
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      "response-trend": {
+        "title": "Reply speed over time",
+        "subtitle": "Median time to reply, per month.",
+        "columns": [
+          "period",
+          "Ana",
+          "Ben",
+          "Cam"
+        ],
+        "rows": [
+          [
+            "2024-02-01",
+            1.0,
+            1.0,
+            2.0
+          ]
+        ]
+      },
+      "words": {
+        "title": "Message length",
+        "subtitle": "Average words per text message, per month.",
+        "columns": [
+          "period",
+          "Ana",
+          "Ben",
+          "Cam"
+        ],
+        "rows": [
+          [
+            "2024-02-01",
+            2.0,
+            7.5,
+            null
+          ]
+        ]
+      },
+      "kinds": {
+        "title": "Message types",
+        "subtitle": "Text, photos, calls and everything else.",
+        "columns": [
+          "kind",
+          "messages"
+        ],
+        "rows": [
+          [
+            "text",
+            3
+          ],
+          [
+            "photo",
+            2
+          ],
+          [
+            "video",
+            1
+          ],
+          [
+            "call",
+            1
+          ],
+          [
+            "share",
+            1
+          ],
+          [
+            "file",
+            1
+          ],
+          [
+            "unsent",
+            1
+          ]
+        ]
+      },
+      "top-words": {
+        "title": "Top 16 words",
+        "subtitle": "Most used words in text messages.",
+        "columns": [
+          "word",
+          "count"
+        ],
+        "rows": [
+          [
+            "this",
+            2
+          ],
+          [
+            "are",
+            1
+          ],
+          [
+            "ben",
+            1
+          ],
+          [
+            "continues",
+            1
+          ],
+          [
+            "does",
+            1
+          ],
+          [
+            "fixed",
+            1
+          ],
+          [
+            "hello",
+            1
+          ],
+          [
+            "hi",
+            1
+          ],
+          [
+            "how",
+            1
+          ],
+          [
+            "it",
+            1
+          ],
+          [
+            "line",
+            1
+          ],
+          [
+            "message",
+            1
+          ],
+          [
+            "one",
+            1
+          ],
+          [
+            "so",
+            1
+          ],
+          [
+            "the",
+            1
+          ],
+          [
+            "you",
+            1
+          ]
+        ]
+      }
+    }
+  },
+  "search": {
+    "keywords": [
+      "Hi"
+    ],
+    "kpis": [
+      {
+        "label": "Messages",
+        "value": "1",
+        "note": "10.0% of all messages"
+      },
+      {
+        "label": "Said most by",
+        "value": "Ana",
+        "note": "1 messages · 25.0% of theirs"
+      },
+      {
+        "label": "First said",
+        "value": "03 Feb 2024",
+        "note": "by Ana"
+      },
+      {
+        "label": "Last said",
+        "value": "03 Feb 2024",
+        "note": "by Ana"
+      },
+      {
+        "label": "Busiest day",
+        "value": "03 Feb 2024",
+        "note": "1 messages"
+      }
+    ],
+    "charts": {
+      "activity": {
+        "title": "When it was said",
+        "subtitle": "Messages mentioning it each day, with a 30-day rolling average.",
+        "columns": [
+          "period",
+          "messages",
+          "average"
+        ],
+        "rows": [
+          [
+            "2024-02-03",
+            1,
+            1.0
+          ],
+          [
+            "2024-02-04",
+            0,
+            0.5
+          ]
+        ]
+      },
+      "monthly": {
+        "title": "Mentions per month",
+        "subtitle": "Messages mentioning it each month, stacked by participant.",
+        "columns": [
+          "period",
+          "Ana"
+        ],
+        "rows": [
+          [
+            "2024-02-01",
+            1
+          ]
+        ]
+      },
+      "participants": {
+        "title": "Who said it most",
+        "subtitle": "Messages mentioning it, per person.",
+        "columns": [
+          "sender",
+          "messages",
+          "share"
+        ],
+        "rows": [
+          [
+            "Ana",
+            1,
+            1.0
+          ]
+        ]
+      },
+      "keywords": {
+        "title": "Each phrase, by person",
+        "subtitle": "Times each phrase was written; a phrase inside a longer one counts for both.",
+        "columns": [
+          "keyword",
+          "Ana"
+        ],
+        "rows": [
+          [
+            "Hi",
+            1
+          ]
+        ]
+      },
+      "rhythm": {
+        "title": "Time of day",
+        "subtitle": "Messages mentioning it by day of the week and hour of the day.",
+        "columns": [
+          "weekday",
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "06:00",
+          "07:00",
+          "08:00",
+          "09:00",
+          "10:00",
+          "11:00",
+          "12:00",
+          "13:00",
+          "14:00",
+          "15:00",
+          "16:00",
+          "17:00",
+          "18:00",
+          "19:00",
+          "20:00",
+          "21:00",
+          "22:00",
+          "23:00"
+        ],
+        "rows": [
+          [
+            "Monday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "Tuesday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "Wednesday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "Thursday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "Friday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "Saturday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            "Sunday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  }
+}

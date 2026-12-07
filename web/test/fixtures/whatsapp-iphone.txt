@@ -1,0 +1,16 @@
+[03/02/2024, 21:15:02] Ana: ‎Messages and calls are end-to-end encrypted..
+[03/02/2024, 21:15:40] Ana: Hi Ben!
+[03/02/2024, 21:16:05] Ben: Hello: how are you?
+This line continues the message.
+
+So does this one.
+[04/02/2024, 08:00:00] Ben: ‎image omitted
+[04/02/2024, 08:01:00] Ana: ‎<attached: 00000007-VIDEO-2024-02-04-08-01-00.mp4>
+[04/02/2024, 08:02:00] Ana: ‎Missed voice call, ‎Tap to call back
+[04/02/2024, 08:03:00] Ben: ‎This message was deleted.
+[04/02/2024, 08:04:00] Ben: Fixed it ‎<This message was edited>
+[04/02/2024, 08:05:00] Ben: ‎Ben changed their phone number to a new number.
+[04/02/2024, 08:06:00] ~ Cam: location: https://maps.example.com/?q=1,2
+[04/02/2024, 08:07:00] Ana: ‎notes.pdf • ‎2 pages ‎document omitted
+[04/02/2024, 08:08:00] Ben: Look at this
+view from the top ‎image omitted

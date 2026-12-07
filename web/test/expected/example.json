@@ -1,0 +1,772 @@
+{
+  "tz": "Europe/Athens",
+  "conversation": {
+    "title": "Bro bro",
+    "platform": "messenger",
+    "participants": [
+      "Bro bro",
+      "Bro"
+    ],
+    "messages": 2
+  },
+  "dashboard": {
+    "kpis": [
+      {
+        "label": "Messages",
+        "value": "2",
+        "note": "2 participants"
+      },
+      {
+        "label": "Days",
+        "value": "1",
+        "note": "2 messages a day"
+      },
+      {
+        "label": "Typical reply",
+        "value": "2s",
+        "note": "median of 1 replies"
+      },
+      {
+        "label": "Words per message",
+        "value": "2.5",
+        "note": "text messages only"
+      },
+      {
+        "label": "Busiest day",
+        "value": "26 Aug 2020",
+        "note": "2 messages"
+      }
+    ],
+    "charts": {
+      "activity": {
+        "title": "Messages over time",
+        "subtitle": "Messages each day, with a 30-day rolling average.",
+        "columns": [
+          "period",
+          "messages",
+          "average"
+        ],
+        "rows": [
+          [
+            "2020-08-26",
+            2,
+            2.0
+          ]
+        ]
+      },
+      "monthly": {
+        "title": "Messages per month",
+        "subtitle": "Messages sent each month, stacked by participant.",
+        "columns": [
+          "period",
+          "Bro",
+          "Bro bro"
+        ],
+        "rows": [
+          [
+            "2020-08-01",
+            1,
+            1
+          ]
+        ]
+      },
+      "share": {
+        "title": "Who does the talking",
+        "subtitle": "Each participant's share of the month's messages.",
+        "columns": [
+          "period",
+          "Bro",
+          "Bro bro"
+        ],
+        "rows": [
+          [
+            "2020-08-01",
+            50.0,
+            50.0
+          ]
+        ]
+      },
+      "rhythm": {
+        "title": "Weekly rhythm",
+        "subtitle": "Messages by day of the week and hour of the day.",
+        "columns": [
+          "weekday",
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "06:00",
+          "07:00",
+          "08:00",
+          "09:00",
+          "10:00",
+          "11:00",
+          "12:00",
+          "13:00",
+          "14:00",
+          "15:00",
+          "16:00",
+          "17:00",
+          "18:00",
+          "19:00",
+          "20:00",
+          "21:00",
+          "22:00",
+          "23:00"
+        ],
+        "rows": [
+          [
+            "Monday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "Tuesday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "Wednesday",
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "Thursday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "Friday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "Saturday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "Sunday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "participants": {
+        "title": "Messages per participant",
+        "subtitle": "Total messages sent by each person.",
+        "columns": [
+          "sender",
+          "messages",
+          "share"
+        ],
+        "rows": [
+          [
+            "Bro bro",
+            1,
+            0.5
+          ],
+          [
+            "Bro",
+            1,
+            0.5
+          ]
+        ]
+      },
+      "response-times": {
+        "title": "How fast people reply",
+        "subtitle": "Share of replies by time taken to reply.",
+        "columns": [
+          "bucket",
+          "Bro bro",
+          "Bro"
+        ],
+        "rows": [
+          [
+            "≤ 1 min",
+            0.0,
+            1.0
+          ],
+          [
+            "1–5 min",
+            0.0,
+            0.0
+          ],
+          [
+            "5–15 min",
+            0.0,
+            0.0
+          ],
+          [
+            "15–60 min",
+            0.0,
+            0.0
+          ],
+          [
+            "1–6 h",
+            0.0,
+            0.0
+          ],
+          [
+            "6–24 h",
+            0.0,
+            0.0
+          ],
+          [
+            "> 1 day",
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      "response-trend": {
+        "title": "Reply speed over time",
+        "subtitle": "Median time to reply, per month.",
+        "columns": [
+          "period",
+          "Bro",
+          "Bro bro"
+        ],
+        "rows": [
+          [
+            "2020-08-01",
+            0.03365,
+            null
+          ]
+        ]
+      },
+      "words": {
+        "title": "Message length",
+        "subtitle": "Average words per text message, per month.",
+        "columns": [
+          "period",
+          "Bro",
+          "Bro bro"
+        ],
+        "rows": [
+          [
+            "2020-08-01",
+            2.0,
+            3.0
+          ]
+        ]
+      },
+      "kinds": {
+        "title": "Message types",
+        "subtitle": "Text, photos, calls and everything else.",
+        "columns": [
+          "kind",
+          "messages"
+        ],
+        "rows": [
+          [
+            "text",
+            2
+          ]
+        ]
+      },
+      "top-words": {
+        "title": "Top 5 words",
+        "subtitle": "Most used words in text messages.",
+        "columns": [
+          "word",
+          "count"
+        ],
+        "rows": [
+          [
+            "bro",
+            1
+          ],
+          [
+            "doin",
+            1
+          ],
+          [
+            "duuude",
+            1
+          ],
+          [
+            "heyyy",
+            1
+          ],
+          [
+            "whatchu",
+            1
+          ]
+        ]
+      }
+    }
+  },
+  "search": {
+    "keywords": [
+      "bro"
+    ],
+    "kpis": [
+      {
+        "label": "Messages",
+        "value": "1",
+        "note": "50.0% of all messages"
+      },
+      {
+        "label": "Said most by",
+        "value": "Bro",
+        "note": "1 messages · 100.0% of theirs"
+      },
+      {
+        "label": "First said",
+        "value": "26 Aug 2020",
+        "note": "by Bro"
+      },
+      {
+        "label": "Last said",
+        "value": "26 Aug 2020",
+        "note": "by Bro"
+      },
+      {
+        "label": "Busiest day",
+        "value": "26 Aug 2020",
+        "note": "1 messages"
+      }
+    ],
+    "charts": {
+      "activity": {
+        "title": "When it was said",
+        "subtitle": "Messages mentioning it each day, with a 30-day rolling average.",
+        "columns": [
+          "period",
+          "messages",
+          "average"
+        ],
+        "rows": [
+          [
+            "2020-08-26",
+            1,
+            1.0
+          ]
+        ]
+      },
+      "monthly": {
+        "title": "Mentions per month",
+        "subtitle": "Messages mentioning it each month, stacked by participant.",
+        "columns": [
+          "period",
+          "Bro"
+        ],
+        "rows": [
+          [
+            "2020-08-01",
+            1
+          ]
+        ]
+      },
+      "participants": {
+        "title": "Who said it most",
+        "subtitle": "Messages mentioning it, per person.",
+        "columns": [
+          "sender",
+          "messages",
+          "share"
+        ],
+        "rows": [
+          [
+            "Bro",
+            1,
+            1.0
+          ]
+        ]
+      },
+      "keywords": {
+        "title": "Each phrase, by person",
+        "subtitle": "Times each phrase was written; a phrase inside a longer one counts for both.",
+        "columns": [
+          "keyword",
+          "Bro"
+        ],
+        "rows": [
+          [
+            "bro",
+            1
+          ]
+        ]
+      },
+      "rhythm": {
+        "title": "Time of day",
+        "subtitle": "Messages mentioning it by day of the week and hour of the day.",
+        "columns": [
+          "weekday",
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "06:00",
+          "07:00",
+          "08:00",
+          "09:00",
+          "10:00",
+          "11:00",
+          "12:00",
+          "13:00",
+          "14:00",
+          "15:00",
+          "16:00",
+          "17:00",
+          "18:00",
+          "19:00",
+          "20:00",
+          "21:00",
+          "22:00",
+          "23:00"
+        ],
+        "rows": [
+          [
+            "Monday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "Tuesday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "Wednesday",
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "Thursday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "Friday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "Saturday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "Sunday",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  }
+}
