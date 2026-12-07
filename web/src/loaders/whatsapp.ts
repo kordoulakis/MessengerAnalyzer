@@ -19,8 +19,8 @@ import { LoaderError } from "./errors";
 
 // The `u` flag counts code points like Python; `s` lets `.` match any character but `\n`
 // is never present in a line.
-const DATE = String.raw`(?<date>\d{1,4}[./-]\d{1,2}[./-]\d{1,4})\.?`;
-const TIME = String.raw`(?<time>\d{1,2}[:.]\d{2}(?:[:.]\d{2})?)`;
+const DATE = String.raw`(?<date>\p{Nd}{1,4}[./-]\p{Nd}{1,2}[./-]\p{Nd}{1,4})\.?`;
+const TIME = String.raw`(?<time>\p{Nd}{1,2}[:.]\p{Nd}{2}(?:[:.]\p{Nd}{2})?)`;
 const IPHONE_HEADER = new RegExp(
   String.raw`^\[${DATE},?\s${TIME}(?<ampm>[^\]]{0,12})\]\s(?<body>.*)$`,
   "su",
@@ -96,9 +96,29 @@ const FILE_KINDS: readonly (readonly [RegExp, MessageKind])[] = [
   [/-audio-|^ptt-|^aud-|\.(?:opus|m4a|mp3|aac|ogg)$/, "audio"],
 ];
 const CALL =
-  /^(?:missed )?(?:group )?(?:voice|video) call(?:, .*(?:sec|min|hr|call back|join|answer|device).*)?$/s;
+  /^(?:missed )?(?:group )?(?:voice|video) call(?:, .*(?:sec|min|hr|call back|join|answer|device).*)?$/;
 const SHARE = /^(?:location: https?:\/\/|live location shared)/;
 const TITLE = /^WhatsApp Chat (?:with|-) (.+)$/i;
+
+const DIGIT = /\p{Nd}/u;
+const NON_ASCII_DIGIT = /\P{ASCII}/u;
+
+/** ASCII digits for any Unicode decimal digits, as Python's int() reads them. */
+function asciiDigits(s: string): string {
+  if (!NON_ASCII_DIGIT.test(s)) return s;
+  let out = "";
+  for (const ch of s) {
+    if (ch.charCodeAt(0) < 128 || !DIGIT.test(ch)) {
+      out += ch;
+      continue;
+    }
+    // Digits come in runs of ten starting at zero; measure from the start of the run.
+    let start = ch.codePointAt(0)!;
+    while (DIGIT.test(String.fromCodePoint(start - 1))) start--;
+    out += (ch.codePointAt(0)! - start) % 10;
+  }
+  return out;
+}
 
 interface Header {
   date: string;
@@ -228,8 +248,9 @@ export function parseWhatsApp(
     const match = matchHeader(line);
     if (match) {
       const g = match.groups!;
-      const [a, b, c] = g.date!.split(/[./-]/) as [string, string, string];
-      headers.push({ date: g.date!, time: g.time!, ampm: g.ampm! });
+      const date = asciiDigits(g.date!);
+      const [a, b, c] = date.split(/[./-]/) as [string, string, string];
+      headers.push({ date, time: asciiDigits(g.time!), ampm: g.ampm! });
       dates.push([a, b, c]);
       bodies.push([g.body!]);
     } else if (bodies.length > 0) {
@@ -309,7 +330,7 @@ export function parseWhatsApp(
     }
     messages.push({
       ts: toUtc(year, month, day, h, minute, second),
-      sender: sender.replace(INVISIBLE, "").trim().replace(/^~/, "").trim(),
+      sender: sender.replace(INVISIBLE, "").trim().replace(/^~+/, "").trim(),
       text: classified[1],
       kind: classified[0],
     });

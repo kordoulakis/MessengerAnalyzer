@@ -7,6 +7,7 @@ import {
   parseWhatsApp,
   whatsAppTitle,
 } from "../src/loaders/whatsapp";
+import { localToUtc } from "../src/time";
 import type { Conversation } from "../src/model";
 import { FIXTURES } from "./helpers";
 
@@ -214,4 +215,54 @@ describe("whatsapp loader", () => {
       expect(kinds(conv)).toEqual(expected.kinds);
     },
   );
+
+  it("a call line followed by more text is text, as in Python", () => {
+    expect(
+      kinds(parse("1/2/23, 10:00 - Ana: Voice call, 5 min\nsome text")),
+    ).toEqual(["text"]);
+  });
+
+  it("strips every leading tilde from a sender", () => {
+    expect(parse("1/2/23, 10:00 - ~~Ana: x").participants).toEqual(["Ana"]);
+  });
+
+  it("reads Arabic-Indic and Extended Arabic-Indic digits like Python", () => {
+    const ascii = parse(
+      "[30/01/2023, 20:12:09] Ana: Hi\n[31/01/2023, 20:12:09] Ana: Hi2",
+    );
+    const arabic = parse(
+      "[٣٠/٠١/٢٠٢٣, ٢٠:١٢:٠٩] Ana: Hi\n[۳۱/۰۱/۲۰۲۳, ۲۰:۱۲:۰۹] Ana: Hi2",
+    );
+    expect(stamps(arabic)).toEqual(stamps(ascii));
+    expect(stamps(arabic)[0]).toBe(utc(2023, 1, 30, 20, 12, 9));
+    expect(stamps(parse("30/01/2023, ٢٠:١٢ - Ana: Hi"))).toEqual([
+      utc(2023, 1, 30, 20, 12),
+    ]);
+  });
+
+  it("handles clock-change days in Europe/Vienna", () => {
+    const text = [
+      ...["01:30", "02:30", "03:30"].map((t) => `31/03/2024, ${t} - Ana: hi\n`),
+      ...["01:30", "02:30", "03:30"].map((t) => `27/10/2024, ${t} - Ana: hi\n`),
+    ].join("");
+    const ts = stamps(parse(text, "Europe/Vienna"));
+    // Values from Python's parse_chat.
+    expect(ts).toEqual([
+      1711845000000, 1711848600000, 1711848600000, 1729985400000, 1729989000000,
+      1729996200000,
+    ]);
+    const local: [number, number, number, number][] = [
+      [2024, 3, 31, 1],
+      [2024, 3, 31, 2],
+      [2024, 3, 31, 3],
+      [2024, 10, 27, 1],
+      [2024, 10, 27, 2],
+      [2024, 10, 27, 3],
+    ];
+    expect(ts).toEqual(
+      local.map(([y, mo, d, h]) =>
+        localToUtc(y, mo, d, h, 30, 0, "Europe/Vienna"),
+      ),
+    );
+  });
 });
