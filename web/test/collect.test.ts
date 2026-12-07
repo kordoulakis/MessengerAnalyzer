@@ -2,6 +2,7 @@
 // Node's own File/Blob: zip.js needs real Blob streaming, which jsdom's lacks.
 import { openAsBlob } from "node:fs";
 import { join } from "node:path";
+import { Uint8ArrayReader, Uint8ArrayWriter, ZipWriter } from "@zip.js/zip.js";
 import { describe, expect, it } from "vitest";
 import { LoaderError } from "../src/loaders/errors";
 import {
@@ -215,5 +216,32 @@ describe("looksLikeInstagram", () => {
     const hint = '{"messages":[{"content":"Liked a message"}]}';
     const named = { ...file, text: () => Promise.reject(new Error("whole file read")), head: () => Promise.resolve(hint) };
     expect(await looksLikeInstagram([named])).toBe(true);
+  });
+});
+
+describe("encrypted and damaged zips", () => {
+  const chatBytes = new TextEncoder().encode(WHATSAPP);
+  async function zipFile(options?: { password?: string }): Promise<Uint8Array> {
+    const writer = new ZipWriter(new Uint8ArrayWriter());
+    await writer.add("_chat.txt", new Uint8ArrayReader(chatBytes), options);
+    return writer.close();
+  }
+
+  it("a password-protected zip is explained", async () => {
+    const bytes = await zipFile({ password: "pw" });
+    const file = new File([bytes as BlobPart], "secret.zip");
+    await expect(openInput([file])).rejects.toThrow(LoaderError);
+    await expect(openInput([file])).rejects.toThrow(/password/);
+  });
+
+  it("a damaged entry is explained", async () => {
+    const bytes = await zipFile();
+    // Flip the entry's data (after the local header) but keep the central directory.
+    const at = bytes.indexOf(chatBytes[0]!, 30);
+    const broken = bytes.slice();
+    for (let i = at; i < at + chatBytes.length; i++) broken[i] = broken[i]! ^ 0xff;
+    const file = new File([broken as BlobPart], "damaged.zip");
+    await expect(openInput([file])).rejects.toThrow(LoaderError);
+    await expect(openInput([file])).rejects.toThrow(/Couldn't read _chat\.txt inside damaged\.zip.*damaged/);
   });
 });

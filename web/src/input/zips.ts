@@ -6,12 +6,30 @@ configure({ useWebWorkers: false });
 
 export const isZip = (file: File): boolean => /\.zip$/i.test(file.name);
 
-function fromEntry(entry: FileEntry): InputFile {
+const PASSWORD =
+  "This zip is password-protected. Export the chat again without a password, or unzip it first.";
+
+/** Run a zip.js read and turn its failures into plain-language LoaderErrors. */
+async function guarded<T>(entry: FileEntry, zipName: string, run: () => Promise<T>): Promise<T> {
+  if (entry.encrypted) throw new LoaderError(PASSWORD);
+  try {
+    return await run();
+  } catch (e) {
+    if (e instanceof LoaderError) throw e;
+    if (e instanceof Error && /encrypted|password/i.test(e.message)) throw new LoaderError(PASSWORD);
+    throw new LoaderError(
+      `Couldn't read ${entry.filename} inside ${zipName}. The zip may be damaged; download or export it again.`,
+    );
+  }
+}
+
+function fromEntry(entry: FileEntry, zipName: string): InputFile {
   return {
     path: normalizePath(entry.filename),
     size: entry.uncompressedSize,
-    read: () => entry.getData(new Uint8ArrayWriter()),
-    head: async (bytes) => {
+    read: () => guarded(entry, zipName, () => entry.getData(new Uint8ArrayWriter())),
+    head: (bytes) =>
+      guarded(entry, zipName, async () => {
       // Stop the extraction once enough has arrived: the rest is never decompressed.
       const chunks: Uint8Array[] = [];
       let length = 0;
@@ -35,7 +53,7 @@ function fromEntry(entry: FileEntry): InputFile {
         at += part.length;
       }
       return out;
-    },
+      }),
   };
 }
 
@@ -52,7 +70,7 @@ export async function openZips(files: File[]): Promise<InputFile[]> {
     } catch {
       throw new LoaderError(`${file.name} is not a valid zip file. Download it again, or unzip it and drop the folder.`);
     }
-    for (const entry of entries) if (!entry.directory) out.push(fromEntry(entry));
+    for (const entry of entries) if (!entry.directory) out.push(fromEntry(entry, file.name));
   }
   return out;
 }
