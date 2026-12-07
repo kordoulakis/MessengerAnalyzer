@@ -104,3 +104,22 @@ def test_png_export(export_dir: Path, tmp_path: Path) -> None:
     if code != 0:
         pytest.skip("kaleido could not find a Chrome browser")
     assert out.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_search(export_dir: Path, tmp_path: Path) -> None:
+    out = tmp_path / "s.html"
+    args = ["search", str(export_dir), "hello, hello hello", "-o", str(out), "--tz", "UTC"]
+    assert main(args) == 0
+    page = out.read_text(encoding="utf-8")
+    for section in ["activity", "monthly", "participants", "keywords", "rhythm"]:
+        assert f'id="chart-{section}"' in page
+    assert "Who said it most" in page
+    assert "First said" in page
+    assert "01 Jan 2020" in page
+
+
+def test_search_without_matches_is_a_clean_error(
+    export_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["search", str(export_dir), "nope", "--no-open"]) == 2
+    assert "No messages mention “nope”" in capsys.readouterr().err

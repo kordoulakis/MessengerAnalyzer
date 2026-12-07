@@ -21,14 +21,30 @@ It runs entirely on your computer. Your messages are never uploaded anywhere.
 
 Requires Python 3.10 or newer.
 
+macOS / Linux:
+
 ```bash
-git clone https://github.com/kordoulakis/MessengerAnalyzer.git nostos
+git clone https://github.com/kordoulakis/nostos.git
 cd nostos
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -e .
 nostos dashboard example           # opens a dashboard of the bundled sample chat
 ```
+
+Windows (PowerShell):
+
+```powershell
+git clone https://github.com/kordoulakis/nostos.git
+cd nostos
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -e .
+nostos dashboard example           # opens a dashboard of the bundled sample chat
+```
+
+Nostos is installed inside `.venv`, so **every new terminal needs the activate line
+again** (run from the `nostos` folder) before `nostos` works. You only install once.
 
 Then [download your own chats](#get-your-chats) and run `nostos dashboard <name>`.
 
@@ -86,6 +102,7 @@ English; in other languages they count as text messages.
 ```bash
 nostos list                              # conversations in chats/
 nostos dashboard alex                    # all charts and headline numbers on one page
+nostos search alex "love,love you,love u"   # who said it, when, and how often
 nostos report alex                       # every statistic as text
 nostos report alex --format json -o alex.json
 nostos charts                            # list the available charts
@@ -105,10 +122,16 @@ pass any path to a conversation folder or chat file, e.g.
 |---|---|---|
 | `nostos dashboard alex` | `alex-dashboard.html` in the current folder | opens it in your browser |
 | `nostos plot alex monthly` | `alex-monthly.html` in the current folder | opens it in your browser |
+| `nostos search alex "love"` | `alex-search-love.html` in the current folder | opens it in your browser |
 | `nostos report alex` | nothing; prints to the terminal | |
 | any of them with `-o FILE` | `FILE` | doesn't open a browser (add `--open` to) |
 
 For `plot`, an `-o` ending in `.png`, `.svg` or `.pdf` saves a static image instead.
+
+`search` matches whole words and phrases, ignoring capitalisation (add `--case-sensitive`
+to change that): "love" finds "Love you!" but not "lovely". Its page shows how many
+messages mention any of the phrases, who said them most, the first and last time, when
+over the years, each phrase per person, and the time of day.
 That needs the export extra: `pip install -e ".[export]"`.
 
 The HTML pages are single, self-contained files: open them by double-clicking, no
@@ -158,6 +181,12 @@ to reset, and open **Data table** under a chart to see its numbers.
   Treat them as private as the chat itself before sharing them.
 
 ## Troubleshooting
+
+**"nostos: command not found" or "The term 'nostos' is not recognized"**: the
+virtual environment isn't active in this terminal. From the `nostos` folder run
+`source .venv/bin/activate` (macOS / Linux) or `.venv\Scripts\Activate.ps1`
+(Windows), then try again. If PowerShell says running scripts is disabled, run
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
 
 **"No chat export found" or "is not a folder or file"**: point Nostos at a single
 conversation: for Messenger and Instagram the folder that contains `message_1.json`,

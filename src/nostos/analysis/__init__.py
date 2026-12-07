@@ -9,6 +9,7 @@ keeps the functions easy to test and reusable from a future web API.
 from nostos.analysis.activity import (
     WEEKDAYS,
     filter_keywords,
+    keyword_mentions,
     messages_per_hour,
     messages_per_period,
     messages_per_sender,
@@ -45,6 +46,7 @@ __all__ = [
     "average_words_per_month",
     "average_words_per_sender",
     "filter_keywords",
+    "keyword_mentions",
     "kind_counts",
     "mean_response_time",
     "messages_per_hour",

@@ -549,6 +549,49 @@ def top_words(conv: Conversation, opts: ChartOptions, theme: Theme) -> Chart:
     return Chart(fig, data, f"Top {data.height} words", "Most used words in text messages.", height)
 
 
+def keyword_breakdown(conv: Conversation, opts: ChartOptions, theme: Theme) -> Chart:
+    """Times each keyword was written, stacked by participant. Used by the search page."""
+    if not opts.keywords:
+        raise ChartUnavailable("The keyword chart needs --keywords")
+    data = _fold(
+        an.keyword_mentions(conv.messages, opts.keywords, case_sensitive=opts.case_sensitive),
+        conv,
+        ["keyword", "sender"],
+        ["mentions"],
+    )
+    labels = list(dict.fromkeys(data["keyword"].to_list()))
+    fig = go.Figure()
+    colors = sender_colors(conv, theme)
+    for name in _series_order(data, conv):
+        part = data.filter(pl.col("sender") == name)
+        fig.add_bar(
+            y=part["keyword"].to_list(),
+            x=part["mentions"].to_list(),
+            name=name,
+            orientation="h",
+            marker={"color": colors[name], "line": {"color": theme.surface, "width": 1}},
+            hovertemplate=f"%{{y}}: %{{x:,}} times<extra>{name}</extra>",
+        )
+    height = max(220, 40 * len(labels) + 100)
+    _layout(fig, theme, height, barmode="stack", barcornerradius=4, hovermode="y unified")
+    fig.update_yaxes(
+        autorange="reversed",
+        showgrid=False,
+        type="category",
+        categoryarray=labels,
+        tickfont={"color": theme.text_secondary},
+    )
+    fig.update_xaxes(showgrid=True, showline=False, ticks="")
+    table = data.pivot(on="sender", index="keyword", values="mentions")
+    return Chart(
+        fig,
+        table,
+        "Each phrase, by person",
+        "Times each phrase was written; a phrase inside a longer one counts for both.",
+        height,
+    )
+
+
 @dataclass(frozen=True)
 class ChartSpec:
     name: str

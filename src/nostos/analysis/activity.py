@@ -141,3 +141,35 @@ def filter_keywords(
     """Only the messages whose text contains at least one of ``keywords``."""
     pattern = keyword_pattern(keywords, case_sensitive=case_sensitive)
     return messages.filter(pl.col("text").str.contains(pattern).fill_null(False))
+
+
+def keyword_mentions(
+    messages: pl.DataFrame, keywords: Iterable[str], *, case_sensitive: bool = False
+) -> pl.DataFrame:
+    """Columns: keyword, sender, mentions. How often each sender wrote each keyword.
+
+    Keywords can be phrases ("love you") and are matched as whole words, so a
+    message saying "love you" counts for both "love" and "love you". Every
+    keyword appears for every sender, zero-filled, senders in conversation order.
+    """
+    kws = list(dict.fromkeys(k.strip() for k in keywords if k.strip()))
+    keyword_pattern(kws)  # same validation as filter_keywords
+    counts = messages.group_by("sender", maintain_order=True).agg(
+        pl.col("text")
+        .str.count_matches(keyword_pattern([k], case_sensitive=case_sensitive))
+        .sum()
+        .alias(k)
+        for k in kws
+    )
+    return (
+        senders(messages)
+        .join(counts, on="sender", how="left")
+        .unpivot(index="sender", variable_name="keyword", value_name="mentions")
+        .select(
+            pl.col("keyword").cast(pl.Enum(kws)),
+            "sender",
+            pl.col("mentions").fill_null(0).cast(pl.Int64),
+        )
+        .sort("keyword", maintain_order=True)
+        .with_columns(pl.col("keyword").cast(pl.String))
+    )

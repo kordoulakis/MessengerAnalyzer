@@ -115,3 +115,13 @@ def test_table_html_formats_values() -> None:
     assert "1,234" in html
     assert "1.50" in html
     assert "–" in html
+
+
+@pytest.mark.parametrize("theme", [LIGHT, DARK], ids=["light", "dark"])
+def test_keyword_breakdown_stacks_people_per_phrase(conversation: Conversation, theme) -> None:  # type: ignore[no-untyped-def]
+    from nostos.charts.figures import keyword_breakdown
+
+    chart = keyword_breakdown(conversation, ChartOptions(keywords=("hello", "world")), theme)
+    assert chart.table.columns == ["keyword", "Ana", "Βασίλης", "Cam"]
+    assert chart.table.rows() == [("hello", 1, 2, 0), ("world", 1, 0, 0)]
+    assert [t.name for t in chart.figure.data] == ["Ana", "Βασίλης", "Cam"]

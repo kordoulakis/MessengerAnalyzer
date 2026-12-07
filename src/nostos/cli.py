@@ -1,4 +1,4 @@
-"""Command-line interface: ``nostos {list,report,charts,plot,dashboard}``."""
+"""Command-line interface: ``nostos {list,report,charts,plot,dashboard,search}``."""
 
 from __future__ import annotations
 
@@ -186,6 +186,20 @@ def cmd_dashboard(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_search(args: argparse.Namespace) -> int:
+    charts = _charts()
+    conversation = _load(args)
+    args.keywords = args.words
+    try:
+        page = charts.search_page(conversation, _chart_options(args, charts), theme=args.theme)
+    except charts.ChartUnavailable as exc:
+        raise CliError(str(exc)) from exc
+    slug = re.sub(r"\W+", "-", args.words[0]).strip("-").lower() or "search"
+    output: Path = args.output or _default_output(args, f"search-{slug}")
+    _write_page(page, output, args.open if args.open is not None else args.output is None)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="nostos",
@@ -201,29 +215,31 @@ def build_parser() -> argparse.ArgumentParser:
         help="folder holding your conversations (default: %(default)s)",
     )
 
-    common = argparse.ArgumentParser(add_help=False, parents=[sources])
-    common.add_argument(
+    chat = argparse.ArgumentParser(add_help=False, parents=[sources])
+    chat.add_argument(
         "source", help="conversation folder or WhatsApp .txt file, or its name in --sources"
     )
-    common.add_argument(
+    chat.add_argument(
         "--platform",
         choices=[ld.name for ld in loaders.LOADERS],
         help="export format (default: detect)",
     )
-    common.add_argument(
+    chat.add_argument(
         "--tz",
         type=parse_timezone,
         default=local_timezone(),
         help="IANA timezone for dates and hours, e.g. Europe/Athens (default: this machine's); "
         "WhatsApp times are also read in it",
     )
-    common.add_argument(
+    chat.add_argument(
         "--max-gap",
         type=parse_duration,
         help="ignore response times longer than this (e.g. 6h); they are usually new conversations",
     )
+    chat.add_argument("-v", "--verbose", action="store_true", help="print timings to stderr")
+
+    common = argparse.ArgumentParser(add_help=False, parents=[chat])
     common.add_argument("--keywords", type=parse_keywords, help="comma-separated words")
-    common.add_argument("-v", "--verbose", action="store_true", help="print timings to stderr")
 
     sub = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
 
@@ -282,6 +298,22 @@ def build_parser() -> argparse.ArgumentParser:
         "-o", "--output", type=Path, help="output .html (default: SOURCE-dashboard.html)"
     )
     p.set_defaults(func=cmd_dashboard)
+
+    p = sub.add_parser(
+        "search",
+        parents=[chat, html],
+        help="who said some words or phrases, when, and how often",
+    )
+    p.add_argument(
+        "words",
+        type=parse_keywords,
+        help='comma-separated words or phrases, e.g. "love,love you,love u"',
+    )
+    p.add_argument("--case-sensitive", action="store_true", help="match capitalisation exactly")
+    p.add_argument(
+        "-o", "--output", type=Path, help="output .html (default: SOURCE-search-WORD.html)"
+    )
+    p.set_defaults(func=cmd_search)
 
     return parser
 

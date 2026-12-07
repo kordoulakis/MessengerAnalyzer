@@ -177,3 +177,17 @@ def test_average_words_per_month_by_sender(m: pl.DataFrame) -> None:
         result.filter(pl.col("period") == date(2020, 1, 1)).select("sender", "mean_words").rows()
     )
     assert jan == {"Ana": 3.0, "Βασίλης": 1.5, "Cam": None}
+
+
+def test_keyword_mentions_count_phrases_per_sender(m: pl.DataFrame) -> None:
+    result = an.keyword_mentions(m, ["hello", "hello hello", "hello"])
+    assert result.rows() == [
+        # Every sender in conversation order, zero-filled; repeated keywords merged.
+        ("hello", "Ana", 1),
+        ("hello", "Βασίλης", 2),  # "hello hello" is two mentions
+        ("hello", "Cam", 0),
+        ("hello hello", "Ana", 0),
+        ("hello hello", "Βασίλης", 1),
+        ("hello hello", "Cam", 0),
+    ]
+    assert an.keyword_mentions(m, ["hello"], case_sensitive=True)["mentions"].to_list() == [0, 2, 0]

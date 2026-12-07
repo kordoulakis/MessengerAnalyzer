@@ -1,4 +1,4 @@
-"""Interactive charts (Plotly): single-chart pages, a dashboard, and image export.
+"""Interactive charts (Plotly): single-chart pages, a dashboard, keyword search and image export.
 
 Image export additionally needs the ``export`` extra (kaleido) and a
 Chrome/Chromium browser.
@@ -6,7 +6,10 @@ Chrome/Chromium browser.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
+
+import polars as pl
 
 from nostos import analysis as an
 from nostos.analysis.activity import period_range
@@ -17,6 +20,7 @@ from nostos.charts.figures import (
     ChartUnavailable,
     build,
     kept_senders,
+    keyword_breakdown,
 )
 from nostos.charts.html import Kpi, Section, ThemeMode, render_page
 from nostos.charts.theme import DARK, LIGHT, THEMES, ThemeName
@@ -117,6 +121,83 @@ def dashboard_page(
     )
 
 
+def _retitled(section: Section, title: str, subtitle: str) -> Section:
+    section.light = replace(section.light, title=title, subtitle=subtitle)
+    section.dark = replace(section.dark, title=title, subtitle=subtitle)
+    return section
+
+
+def _search_kpis(conv: Conversation, hits: pl.DataFrame) -> list[Kpi]:
+    first, last = hits.row(0, named=True), hits.row(-1, named=True)
+    per_sender = an.messages_per_sender(hits)
+    top, top_count = per_sender.row(0)[:2]
+    share_of_theirs = top_count / conv.messages.filter(pl.col("sender") == top).height
+    day, day_count = an.top_periods(hits, "day", 1).row(0)
+    return [
+        Kpi(
+            "Messages",
+            f"{hits.height:,}",
+            f"{hits.height / max(len(conv), 1):.1%} of all messages",
+        ),
+        Kpi("Said most by", top, f"{top_count:,} messages · {share_of_theirs:.1%} of theirs"),
+        Kpi("First said", f"{first['timestamp']:%d %b %Y}", f"by {first['sender']}"),
+        Kpi("Last said", f"{last['timestamp']:%d %b %Y}", f"by {last['sender']}"),
+        Kpi("Busiest day", f"{day:%d %b %Y}", f"{day_count:,} messages"),
+    ]
+
+
+def search_page(
+    conv: Conversation,
+    opts: ChartOptions,
+    *,
+    theme: ThemeMode = "auto",
+) -> str:
+    """Who said ``opts.keywords``, when, and how often, on one page."""
+    if not opts.keywords:
+        raise ChartUnavailable("Give at least one word or phrase to search for")
+    hits = an.filter_keywords(conv.messages, opts.keywords, case_sensitive=opts.case_sensitive)
+    quoted = ", ".join(f"“{k}”" for k in opts.keywords)
+    if hits.is_empty():
+        raise ChartUnavailable(f"No messages mention {quoted}")
+    # Same participants as the whole chat, so everyone keeps their colour.
+    found = replace(conv, messages=hits)
+    group = len(conv.participants) > 1
+    sections = [
+        _retitled(
+            _section(conv, "activity", replace(opts, by_sender=False)),
+            "When it was said",
+            f"Messages mentioning it each day, with a {opts.window}-day rolling average.",
+        ),
+        _retitled(
+            _section(found, "monthly", replace(opts, by_sender=group)),
+            "Mentions per month",
+            "Messages mentioning it each month, stacked by participant.",
+        ),
+        _retitled(
+            _section(found, "participants", opts),
+            "Who said it most",
+            "Messages mentioning it, per person.",
+        ),
+        Section(
+            id="chart-keywords",
+            light=keyword_breakdown(found, opts, LIGHT),
+            dark=keyword_breakdown(found, opts, DARK),
+        ),
+        _retitled(
+            _section(found, "rhythm", opts),
+            "Time of day",
+            "Messages mentioning it by day of the week and hour of the day.",
+        ),
+    ]
+    return render_page(
+        title=quoted,
+        subtitle=f"{conv.title} · {_date_range(conv)}",
+        sections=sections,
+        kpis=_search_kpis(conv, hits),
+        theme=theme,
+    )
+
+
 def export_image(
     conv: Conversation,
     name: str,
@@ -186,4 +267,5 @@ __all__ = [
     "chart_page",
     "dashboard_page",
     "export_image",
+    "search_page",
 ]
