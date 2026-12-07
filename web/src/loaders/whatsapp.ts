@@ -133,6 +133,12 @@ function matchHeader(line: string): RegExpExecArray | null {
   );
 }
 
+/** True if the start of a text file has a WhatsApp message header in its first lines. */
+export function looksLikeWhatsApp(head: string): boolean {
+  const lines = head.split(/\r?\n|\r/).filter((l) => l.trim() !== "").slice(0, 20);
+  return lines.some((line) => matchHeader(line) !== null);
+}
+
 /** The title of a chat from its file name (with extension) and, optionally, its folder's name. */
 export function whatsAppTitle(fileName: string, folderName = ""): string {
   const dot = fileName.lastIndexOf(".");

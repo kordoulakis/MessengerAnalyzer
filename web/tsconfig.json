@@ -14,5 +14,5 @@
     "noEmit": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "test", "vite.config.ts", "vitest.config.ts", "eslint.config.js"]
+  "include": ["src", "test", "scripts/make-fixtures.ts", "vite.config.ts", "vitest.config.ts", "eslint.config.js"]
 }

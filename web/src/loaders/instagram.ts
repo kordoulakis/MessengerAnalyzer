@@ -17,5 +17,6 @@ export async function looksLikeInstagram(files: NamedText[]): Promise<boolean> {
   if (segments.has(FACEBOOK_FOLDER)) return false;
   const first = orderedMessageFiles(files)[0];
   if (!first || messageFileNumber(first.name) === null) return false;
-  return CONTENT_HINTS.test((await first.text()).slice(0, HINT_CHARS));
+  const start = first.head ? await first.head(HINT_CHARS) : await first.text();
+  return CONTENT_HINTS.test(start.slice(0, HINT_CHARS));
 }

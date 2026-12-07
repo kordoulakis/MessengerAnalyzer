@@ -8,6 +8,8 @@ export interface NamedText {
   /** Relative path, or "" when unknown. */
   path: string;
   text: () => Promise<string>;
+  /** The start of the file (about this many bytes), without reading all of it. Optional. */
+  head?: (bytes: number) => Promise<string>;
 }
 
 const FILE_PATTERN = /^message_(\d+)\.json$/i;
@@ -46,7 +48,7 @@ function kindOf(m: Raw): MessageKind {
 // it belongs to, so these notices are dropped. English wording only.
 const REACTION_NOTICE = /^(?:Liked a message|Reacted .{1,20} to your message)\s*$/u;
 
-const MORE_THAN_ONE =
+export const MORE_THAN_ONE =
   "These files come from more than one conversation. Drop one conversation folder, or choose a chat from your whole download.";
 
 const isRecord = (v: unknown): v is Raw => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -86,6 +88,8 @@ function parentFolder(path: string): string | null {
 export async function parseMetaDocuments(
   files: NamedText[],
   platform: Extract<Platform, "messenger" | "instagram">,
+  /** Called after each file is parsed, with the messages seen so far. */
+  onDocument?: (messagesSoFar: number) => void,
 ): Promise<Conversation> {
   const ordered = orderedMessageFiles(files);
   if (ordered.length === 0) {
@@ -95,7 +99,13 @@ export async function parseMetaDocuments(
   if (new Set(numbers).size !== numbers.length) throw new LoaderError(MORE_THAN_ONE);
 
   const documents: Raw[] = [];
-  for (const file of ordered) documents.push(await readDocument(file));
+  let seen = 0;
+  for (const file of ordered) {
+    const document = await readDocument(file);
+    documents.push(document);
+    seen += (document["messages"] as unknown[]).length;
+    onDocument?.(seen);
+  }
 
   const titles = new Set(
     documents.map((d) => d["title"]).filter((t): t is string => typeof t === "string" && t !== ""),
