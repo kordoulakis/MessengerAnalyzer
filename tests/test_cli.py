@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
+import sys
 from datetime import timedelta
 from pathlib import Path
 
@@ -123,3 +126,18 @@ def test_search_without_matches_is_a_clean_error(
 ) -> None:
     assert main(["search", str(export_dir), "nope", "--no-open"]) == 2
     assert "No messages mention “nope”" in capsys.readouterr().err
+
+
+def test_redirected_output_is_utf8(export_dir: Path) -> None:
+    # Windows writes redirected output in cp1252 unless told otherwise, which
+    # crashed on Greek names and the "≤" in the report.
+    result = subprocess.run(
+        [sys.executable, "-m", "nostos", "report", str(export_dir), "--tz", "UTC"],
+        capture_output=True,
+        env={**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"},
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr.decode("utf-8", "replace")
+    out = result.stdout.decode("utf-8")
+    assert "Βασίλης" in out
+    assert "≤" in out
