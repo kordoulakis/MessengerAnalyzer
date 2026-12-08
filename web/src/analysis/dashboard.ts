@@ -31,6 +31,8 @@ export interface ChartData {
   table: Table;
   /** Senders in colour order, after folding quiet ones into "Other". */
   series: string[];
+  /** Participants with their own colour, in palette-slot order; a sender's slot is its index here in every chart. */
+  kept: string[];
   wide: boolean;
   bySender: boolean;
 }
@@ -89,7 +91,7 @@ interface Ctx {
   clock: LocalClock;
 }
 
-type Built = Omit<ChartData, "id" | "wide" | "bySender">;
+type Built = Omit<ChartData, "id" | "wide" | "bySender" | "kept">;
 
 const noSeries: string[] = [];
 
@@ -333,15 +335,17 @@ function searchKpis(conv: Conversation, hits: Message[], clock: LocalClock): Kpi
 
 // ------------------------------------------------------------------ pages
 
-function chart(id: ChartId, wide: boolean, bySender: boolean, built: Built | null): ChartData[] {
-  return built === null ? [] : [{ id, wide, bySender, ...built }];
+function chartWith(id: ChartId, wide: boolean, bySender: boolean, built: Built | null, kept: string[]): ChartData[] {
+  return built === null ? [] : [{ id, wide, bySender, kept, ...built }];
 }
 
 /** Every chart's data with the headline numbers on top (`dashboard_page`). */
 export function dashboardData(conv: Conversation, tz: string): DashboardData {
   const ctx: Ctx = { conv, clock: new LocalClock(tz) };
   const group = conv.participants.length > 1;
-  const few = keptSenders(conv.participants, conv.messages).length;
+  const kept = keptSenders(conv.participants, conv.messages);
+  const chart = (id: ChartId, wide: boolean, bySender: boolean, built: Built | null) => chartWith(id, wide, bySender, built, kept);
+  const few = kept.length;
   const isFew = few > 1 && few <= 4;
   return {
     kpis: dashboardKpis(conv, ctx.clock),
@@ -385,6 +389,8 @@ export function searchData(
   // The same participants as the whole chat, so everyone keeps their colour.
   const found: Conversation = { ...conv, messages: hits };
   const foundCtx: Ctx = { conv: found, clock };
+  const kept = keptSenders(conv.participants, hits);
+  const chart = (id: ChartId, wide: boolean, bySender: boolean, built: Built | null) => chartWith(id, wide, bySender, built, kept);
   const group = conv.participants.length > 1;
   const retitle = (built: Built, title: string, subtitle: string): Built => ({ ...built, title, subtitle });
   return {

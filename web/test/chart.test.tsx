@@ -14,6 +14,7 @@ const chart: ChartData = {
   subtitle: "Text, photos, calls and everything else.",
   table: { columns: ["kind", "messages"], rows: [["text", 2700], ["audio", 61]] },
   series: [],
+  kept: [],
   wide: false,
   bySender: false,
 };

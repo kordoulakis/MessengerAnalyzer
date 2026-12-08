@@ -114,4 +114,29 @@ describe("figureFor", () => {
   it("charts use the web font", () => {
     expect(baseLayout(LIGHT).font.family.startsWith('"IBM Plex Sans Variable"')).toBe(true);
   });
+
+  it("a sender keeps their colour when another kept sender is absent from the chart", () => {
+    const monthly = find(sample.dash, "monthly");
+    const slotOf = (name: string): string => traces(figureFor(monthly, LIGHT)).find((t) => t.name === name)?.marker?.color as string;
+    const [a, , c] = monthly.series as [string, string, string];
+    const words = find(sample.dash, "words");
+    // Drop the middle participant from the chart's series, as seriesOrder does when they have no rows.
+    const gone: ChartData = { ...words, bySender: true, series: [a, c] };
+    const t = traces(figureFor(gone, LIGHT));
+    expect(t.map((x) => x.line?.color)).toEqual([slotOf(a), slotOf(c)]);
+  });
+
+  it("trend lines keep explicit nulls as gaps", () => {
+    const c: ChartData = {
+      id: "words",
+      title: "t",
+      subtitle: "s",
+      table: { columns: ["period", "A"], rows: [["2019-01-01", 1], ["2019-02-01", null], ["2019-03-01", 3]] },
+      series: ["A"],
+      kept: ["A"],
+      wide: false,
+      bySender: true,
+    };
+    expect(traces(figureFor(c, LIGHT))[0]?.y).toEqual([1, null, 3]);
+  });
 });

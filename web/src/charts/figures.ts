@@ -43,7 +43,7 @@ const comma = (n: number): string => n.toLocaleString("en-US");
 const pct0 = (x: number): string => `${(x * 100).toFixed(0)}%`;
 
 function colorOf(theme: Theme, c: ChartData, name: string): string {
-  const slot = c.series.indexOf(name);
+  const slot = c.kept.indexOf(name);
   return name === OTHER || slot < 0 ? theme.other : (theme.series[slot] as string);
 }
 
