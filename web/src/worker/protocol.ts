@@ -1,0 +1,46 @@
+/** Messages between the page and the worker. Plain data only (Files are structured-cloneable). */
+import type { DashboardData } from "../analysis/dashboard";
+import type { ChatRef, Progress } from "../input/collect";
+import type { Platform } from "../model";
+
+export type { Progress };
+
+export interface Summary {
+  title: string;
+  platform: Platform;
+  participants: string[];
+  messages: number;
+  /** UTC ms of the first message. */
+  from: number;
+  /** UTC ms of the last message. */
+  to: number;
+}
+
+export interface ChatListItem {
+  id: string;
+  name: string;
+  section: ChatRef["section"];
+}
+
+export type OpenResult = { kind: "single"; summary: Summary } | { kind: "choose"; chats: ChatListItem[] };
+export type SearchResult = DashboardData | { empty: string };
+
+export type Request =
+  | { id: number; type: "open"; files: File[]; tz: string }
+  | { id: number; type: "choose"; chatId: string; platform?: Platform }
+  | { id: number; type: "dashboard" }
+  | { id: number; type: "search"; seq: number; keywords: string[]; caseSensitive: boolean };
+
+export type ResponseValue = OpenResult | Summary | DashboardData | SearchResult;
+
+export type Response =
+  | { id: number; ok: true; value: ResponseValue }
+  | { id: number; ok: false; error: string };
+
+export type WorkerEvent =
+  | { event: "progress"; progress: Progress }
+  | { event: "title"; id: string; title: string; participants: string[] };
+
+export type WorkerMessage = Response | WorkerEvent;
+
+export const GENERIC_ERROR = "Something went wrong reading these files.";
