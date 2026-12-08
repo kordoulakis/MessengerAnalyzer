@@ -1,0 +1,61 @@
+import { join } from "node:path";
+import { expect, test } from "@playwright/test";
+import { META_ZIPS, PLOTLY_CHUNK, SEARCH_LABEL, pickFiles } from "./helpers";
+
+test("no requests after load", async ({ page, baseURL }) => {
+  await page.goto("/");
+  await page.waitForLoadState("load");
+  await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute("content", /connect-src 'none'/);
+
+  const urls: string[] = [];
+  page.on("request", (request) => urls.push(request.url()));
+  await pickFiles(page, META_ZIPS);
+  await page.getByRole("button", { name: "Ana" }).click();
+  await page.getByLabel(SEARCH_LABEL).fill("hello");
+  await expect(page.getByText(/no matches|Messages/i).first()).toBeVisible();
+  await page.waitForTimeout(500); // a stray beacon would show up by now
+
+  expect(urls.length, "the worker and Plotly chunks were requested").toBeGreaterThan(0);
+  const origin = new URL(baseURL!).origin;
+  for (const url of urls) {
+    expect(new URL(url).origin, url).toBe(origin);
+    expect(new URL(url).pathname, url).toMatch(/^\/assets\/[^/]+\.(js|woff2|css)$/);
+  }
+});
+
+test("plotly loads only after a chat is opened", async ({ page }) => {
+  const plotly: string[] = [];
+  page.on("request", (request) => PLOTLY_CHUNK.test(new URL(request.url()).pathname) && plotly.push(request.url()));
+  await page.goto("/");
+  await page.waitForLoadState("load");
+  await pickFiles(page, META_ZIPS);
+  const ana = page.getByRole("button", { name: "Ana" });
+  await expect(ana).toBeVisible(); // the chat list is up; nothing is open yet
+  expect(plotly).toEqual([]);
+  await ana.click();
+  await expect.poll(() => plotly.length).toBeGreaterThan(0);
+});
+
+test("keyboard opens the file chooser", async ({ page }) => {
+  await page.goto("/");
+  const choose = page.getByRole("button", { name: "Choose files" });
+  for (let i = 0; i < 10 && !(await choose.evaluate((el) => el === document.activeElement)); i++) {
+    await page.keyboard.press("Tab");
+  }
+  await expect(choose).toBeFocused();
+  expect(await choose.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("solid");
+  const chooser = page.waitForEvent("filechooser");
+  await page.keyboard.press("Enter");
+  await chooser;
+});
+
+test("Greek text uses the web font", async ({ page }) => {
+  const fonts: string[] = [];
+  page.on("request", (request) => request.url().endsWith(".woff2") && fonts.push(request.url()));
+  await page.goto("/");
+  await pickFiles(page, [join(import.meta.dirname, "..", "test", "fixtures", "sample", "message_1.json")]);
+  await expect(page.getByText(/Βασίλης/).first()).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.fonts.check('16px "IBM Plex Sans Variable"', "Βασίλης"))).toBe(true);
+  expect(fonts.some((url) => url.includes("greek"))).toBe(true);
+});

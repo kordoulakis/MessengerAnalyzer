@@ -7,12 +7,15 @@
  * one conversation (ana) is split across the two, and each part carries a 20 MB
  * stored `.jpg` that must never be decompressed. `iphone.zip` is a WhatsApp export.
  */
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { configure, Uint8ArrayReader, Uint8ArrayWriter, ZipWriter } from "@zip.js/zip.js";
 
 export const GENERATED = join(import.meta.dirname, "..", "test", "generated");
+export const LARGE = join(GENERATED, "large");
+const REPO = join(import.meta.dirname, "..", "..");
 export const ZIP_NAMES = ["meta-part1.zip", "meta-part2.zip", "iphone.zip"] as const;
 
 const MESSAGES = "your_facebook_activity/messages";
@@ -74,4 +77,24 @@ export async function makeFixtures(): Promise<void> {
   writeFileSync(join(GENERATED, "iphone.zip"), iphone);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await makeFixtures();
+/**
+ * Writes a 300,000-message Messenger export to test/generated/large with the repository's
+ * benchmark generator. Needs the repo's venv; returns false (with a message) when there is none.
+ */
+export function makeLarge(): boolean {
+  if (existsSync(join(LARGE, "message_30.json"))) return true;
+  const python = [join(REPO, ".venv", "bin", "python"), join(REPO, ".venv", "Scripts", "python.exe")].find(existsSync);
+  if (!python) {
+    console.warn("make-fixtures: no ../.venv Python found; skipping the large fixture (large.spec.ts will skip).");
+    return false;
+  }
+  const script = join(REPO, "benchmarks", "generate_sample.py");
+  const run = spawnSync(python, [script, LARGE, "--messages", "300000", "--participants", "3"], { stdio: "inherit" });
+  if (run.status !== 0) throw new Error("make-fixtures: generate_sample.py failed");
+  return true;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  await makeFixtures();
+  makeLarge();
+}
