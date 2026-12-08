@@ -26,13 +26,15 @@ Each layer only depends on the ones to its left.
 
 ## Web app
 
-`web/` is a TypeScript port that runs entirely in the browser (React, Vite, Plotly). Its
+`web/` is a TypeScript port that runs entirely in the browser (React, Vite, Nivo). Its
 layers mirror the Python ones and each depends only on the ones before it: `loaders/`
 (Messenger, Instagram, WhatsApp, plus `input/` for zips and dropped folders) build the
 `Conversation` in `model.ts`; `analysis/` holds pure functions over it; the worker boundary
 (`worker/worker.ts` runs parsing and analysis, `worker/client.ts` talks to it through the
-typed messages in `worker/protocol.ts`); `charts/` turns results into Plotly figures; `ui/`
-renders them. All parsing and analysis happen in a Web Worker so the page stays responsive,
+typed messages in `worker/protocol.ts`); `charts/` turns results into a library-free
+`Spec` (`model.ts`, the model) which `ChartView.tsx` draws with Nivo (the renderer, loaded
+lazily in its own `charts` chunk); `themes/` holds every colour, shape and font, and the
+chosen theme and mode reach charts as a `Look`; `ui/` renders them. All parsing and analysis happen in a Web Worker so the page stays responsive,
 and nothing leaves the browser: the build adds a Content-Security-Policy with
 `connect-src 'none'`. The Python package is the specification. `web/test/expected/*.json`
 holds its output for the fixture chats, and the agreement tests require the TypeScript

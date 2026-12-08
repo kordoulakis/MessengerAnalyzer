@@ -60,5 +60,13 @@ no-referrer` as HTTP headers; the build also embeds the policy as a meta tag.
 
 The reference is the "Design language" section of
 [../docs/superpowers/specs/2026-12-07-web-app-design.md](../docs/superpowers/specs/2026-12-07-web-app-design.md).
-Change colours only in `src/ui/tokens.ts` (interface) and `src/charts/theme.ts` (charts).
-`test/design.test.tsx` checks their contrast. The accent never appears inside a chart.
+Colours, shapes and fonts live only in `src/themes/*.ts`; a test fails on colour
+literals anywhere else. `src/themes/types.ts` defines a theme (a light and a dark palette
+plus a shape), `nostos.ts` is the default theme, `shared.ts` holds values common to
+themes, and `css.ts` turns a palette into CSS variables. `test/design.test.tsx` checks
+contrast for every theme and mode. The brand accent never appears inside a chart.
+
+To add a theme, copy `src/themes/nostos.ts` to a new file, give it a new `id` and
+`name`, change the palettes and shape, and add it to `THEMES` in `src/themes/index.ts`.
+The theme picker appears once there is more than one theme; the choice is saved as
+`nostos.appearance` (`themeId` and `mode` only).

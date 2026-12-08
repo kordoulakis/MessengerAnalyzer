@@ -21,7 +21,6 @@
     "@nivo/pie": "0.99.0",
     "@nivo/tooltip": "0.99.0",
     "@zip.js/zip.js": "^2.25.1",
-    "plotly.js": "^4.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -31,7 +30,6 @@
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^22.20.7",
-    "@types/plotly.js": "^3.0.15",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",

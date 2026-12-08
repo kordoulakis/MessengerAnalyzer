@@ -1,12 +1,10 @@
-import { useEffect, useMemo, useRef } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { Cell } from "../analysis/tables";
 import type { ChartData } from "../analysis/dashboard";
-import { figureFor } from "./figures";
-import { loadPlotly, type PlotlyLike } from "./plotly";
 import type { Look } from "../themes/types";
-import { THEMES as PLOTLY_THEMES } from "./theme";
+import { specFor } from "./model";
 
-const CONFIG = { responsive: true, displaylogo: false, modeBarButtonsToRemove: ["lasso2d", "select2d", "autoScale2d"] };
+const ChartView = lazy(() => import("./ChartView"));
 
 /** A table cell as `charts/html.py` writes it: thousands separators, 2 decimals, "–" for none. */
 function cell(v: Cell): string {
@@ -19,41 +17,31 @@ function cell(v: Cell): string {
 
 export function Chart({ chart, look }: { chart: ChartData; look: Look }) {
   const plot = useRef<HTMLDivElement>(null);
-  const loaded = useRef<PlotlyLike | undefined>(undefined);
-  const { data, layout, height } = useMemo(() => figureFor(chart, PLOTLY_THEMES[look.mode]), [chart, look.mode]);
+  const [width, setWidth] = useState(0);
+  const spec = useMemo(() => specFor(chart, look.palette, look.shape), [chart, look.palette, look.shape]);
 
   useEffect(() => {
-    const div = plot.current;
-    if (!div) return;
-    let cancelled = false;
-    void loadPlotly().then((p) => {
-      if (cancelled) return;
-      loaded.current = p;
-      // Range buttons collide with the legend on narrow screens; pinch-zoom covers it there.
-      const xaxis = (layout as { xaxis?: { rangeselector?: object } }).xaxis;
-      const shown =
-        xaxis?.rangeselector && div.clientWidth < 600
-          ? { ...layout, xaxis: { ...xaxis, rangeselector: { ...xaxis.rangeselector, visible: false } } }
-          : layout;
-      void p.react(div, data, shown, CONFIG);
+    const el = plot.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width ?? 0;
+      setWidth(Math.floor(w));
     });
-    return () => {
-      cancelled = true;
-    };
-  }, [data, layout]);
-
-  useEffect(() => {
-    const div = plot.current;
-    return () => {
-      if (div) loaded.current?.purge(div);
-    };
+    ro.observe(el);
+    return () => ro.disconnect();
   }, []);
 
   return (
     <section className={`card${chart.wide ? " wide" : ""}`}>
       <h2>{chart.title}</h2>
       <p className="sub">{chart.subtitle}</p>
-      <div className="plot" ref={plot} style={{ height }} />
+      <div className="plot" ref={plot} style={{ height: spec.height }}>
+        {width > 0 && (
+          <Suspense fallback={null}>
+            <ChartView spec={spec} look={look} width={width} />
+          </Suspense>
+        )}
+      </div>
       <details>
         <summary>Data table</summary>
         <div className="table-wrap">

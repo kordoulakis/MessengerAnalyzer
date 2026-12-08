@@ -1,10 +1,6 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChartData } from "../src/analysis/dashboard";
-
-const react = vi.fn();
-const purge = vi.fn();
-vi.mock("../src/charts/plotly", () => ({ loadPlotly: () => Promise.resolve({ react, purge }) }));
 
 import { Chart } from "../src/charts/Chart";
 import { lookFor, themeById } from "../src/themes";
@@ -20,18 +16,32 @@ const chart: ChartData = {
   bySender: false,
 };
 
-afterEach(cleanup);
+beforeEach(() => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private cb: ResizeObserverCallback) {}
+      observe(el: Element) {
+        this.cb([{ target: el, contentRect: { width: 600 } } as unknown as ResizeObserverEntry], this as unknown as ResizeObserver);
+      }
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe("<Chart>", () => {
-  it("renders title, subtitle and data table, and draws with Plotly", async () => {
-    const { unmount } = render(<Chart chart={chart} look={lookFor(themeById("default"), "light")} />);
+  it("renders title, subtitle and data table, then the chart", async () => {
+    const { container } = render(<Chart chart={chart} look={lookFor(themeById("default"), "light")} />);
     expect(screen.getByText("Message types")).toBeTruthy();
     expect(screen.getByText("Text, photos, calls and everything else.")).toBeTruthy();
     expect(screen.getByText("Data table")).toBeTruthy();
     expect(screen.getByText("2,700")).toBeTruthy();
-    await waitFor(() => expect(react).toHaveBeenCalledTimes(1));
-    expect(react.mock.calls[0]?.[3]).toMatchObject({ responsive: true, displaylogo: false });
-    unmount();
-    expect(purge).toHaveBeenCalled();
+    await waitFor(() => expect(container.querySelector(".plot svg[role=img][width=\"600\"]")).toBeTruthy());
   });
 });

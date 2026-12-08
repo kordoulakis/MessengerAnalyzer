@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { META_ZIPS, PLOTLY_CHUNK, SEARCH_LABEL, pickFiles } from "./helpers";
+import { META_ZIPS, CHARTS_CHUNK, SEARCH_LABEL, pickFiles } from "./helpers";
 
 test("no requests after load", async ({ page, baseURL }) => {
   await page.goto("/");
@@ -16,7 +16,7 @@ test("no requests after load", async ({ page, baseURL }) => {
   await expect(page.getByText("Said most by", { exact: true })).toBeVisible();
   await page.waitForTimeout(500); // a stray beacon would show up by now
 
-  expect(urls.length, "the worker and Plotly chunks were requested").toBeGreaterThan(0);
+  expect(urls.length, "the worker and chart chunks were requested").toBeGreaterThan(0);
   const origin = new URL(baseURL!).origin;
   for (const url of urls) {
     expect(new URL(url).origin, url).toBe(origin);
@@ -24,17 +24,28 @@ test("no requests after load", async ({ page, baseURL }) => {
   }
 });
 
-test("plotly loads only after a chat is opened", async ({ page }) => {
-  const plotly: string[] = [];
-  page.on("request", (request) => PLOTLY_CHUNK.test(new URL(request.url()).pathname) && plotly.push(request.url()));
+test("charts load only after a chat is opened", async ({ page }) => {
+  const charts: string[] = [];
+  page.on("request", (request) => CHARTS_CHUNK.test(new URL(request.url()).pathname) && charts.push(request.url()));
   await page.goto("/");
   await page.waitForLoadState("load");
   await pickFiles(page, META_ZIPS);
   const ana = page.getByRole("button", { name: "Ana" });
   await expect(ana).toBeVisible(); // the chat list is up; nothing is open yet
-  expect(plotly).toEqual([]);
+  expect(charts).toEqual([]);
   await ana.click();
-  await expect.poll(() => plotly.length).toBeGreaterThan(0);
+  await expect.poll(() => charts.length).toBeGreaterThan(0);
+});
+
+test("switching theme mode keeps the search results", async ({ page }) => {
+  await page.goto("/");
+  await pickFiles(page, META_ZIPS);
+  await page.getByRole("button", { name: "Ana" }).click();
+  await page.getByLabel(SEARCH_LABEL).fill("two");
+  const kpi = page.getByText("Said most by", { exact: true });
+  await expect(kpi).toBeVisible();
+  await page.getByRole("button", { name: /^Theme:/ }).click();
+  await expect(kpi).toBeVisible();
 });
 
 test("keyboard opens the file chooser", async ({ page }) => {

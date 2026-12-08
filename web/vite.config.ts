@@ -21,6 +21,18 @@ function cspMeta(): Plugin {
 
 export default defineConfig({
   plugins: [react(), cspMeta()],
-  // Plotly's `has-hover` dependency reads `global.matchMedia`; browsers have no `global`.
-  define: { global: "globalThis" },
+  build: {
+    rolldownOptions: {
+      output: {
+        // One lazy chunk for everything the charts need, loaded when a chat is opened.
+        // React gets its own chunk so the app shell never has to import from "charts".
+        codeSplitting: {
+          groups: [
+            { name: "react", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 2 },
+            { name: "charts", test: /node_modules[\\/](@nivo|d3-|@react-spring)/, priority: 1 },
+          ],
+        },
+      },
+    },
+  },
 });

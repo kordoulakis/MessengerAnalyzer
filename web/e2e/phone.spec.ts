@@ -11,7 +11,7 @@ test("phone width", async ({ page }) => {
   await expect(ana).toBeVisible();
   await ana.click();
   await expect(page.getByRole("heading", { level: 1, name: "Ana" })).toBeVisible();
-  await expect(page.locator(".js-plotly-plot").first()).toBeVisible();
+  await expect(page.locator(".plot svg").first()).toBeVisible();
 
   const [scrollWidth, innerWidth] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   expect(scrollWidth).toBeLessThanOrEqual(innerWidth);

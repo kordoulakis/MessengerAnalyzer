@@ -194,6 +194,9 @@ indeterminately when it is not.
 
 ## Design language
 
+> Superseded for colours, shapes and charts by the themes design
+> ([2026-12-08-themes-design.md](2026-12-08-themes-design.md)).
+
 The web app keeps the Python dashboard's look and adds the logo's colour as a
 single accent. **The data is the loud part; the brand appears only where the
 user acts.**

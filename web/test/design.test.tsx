@@ -121,7 +121,7 @@ describe("themes", () => {
     walk(root);
     const isAllowed = (f: string) => {
       const rel = relative(root, f).replaceAll("\\", "/");
-      return rel.startsWith("themes/") || rel === "charts/theme.ts";
+      return rel.startsWith("themes/");
     };
     const scanned = files.filter((f) => !isAllowed(f));
     expect(scanned.some((f) => f.endsWith("base.css"))).toBe(true);
