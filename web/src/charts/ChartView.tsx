@@ -8,6 +8,7 @@ import { HeatMap } from "@nivo/heatmap";
 import { Line, type LineCustomSvgLayer } from "@nivo/line";
 import { Pie } from "@nivo/pie";
 import { useTooltip } from "@nivo/tooltip";
+import { animated } from "@react-spring/web";
 import { createContext, useContext, useState } from "react";
 import { Button } from "../ui/Button";
 import type { Look } from "../themes/types";
@@ -55,11 +56,13 @@ function TipBox({ tip }: { tip: Tooltip }) {
 }
 
 const TOP = 36;
+/** Room under the plot for tick labels, so the card's "Data table" line never touches them. */
+const BOTTOM = 48;
 const legend = (look: Look, anchor: "top-left" | "bottom" = "top-left") => ({
   anchor,
   direction: "row" as const,
   translateY: anchor === "top-left" ? -28 : 0,
-  itemWidth: 110,
+  itemWidth: 130,
   itemHeight: 16,
   symbolSize: 12,
   symbolShape: "circle" as const,
@@ -130,11 +133,13 @@ function Activity({
         theme={nivoTheme(look)}
         animate={animate}
         colors={[spec.context, spec.line]}
-        margin={{ top: TOP, right: 16, bottom: 32, left: 48 }}
+        margin={{ top: TOP, right: 16, bottom: BOTTOM, left: 48 }}
         xScale={{ type: "time", format: "native", precision: "day" }}
         yScale={{ type: "linear", min: 0, max: "auto" }}
         curve="monotoneX"
-        enablePoints={false}
+        enablePoints={days.length === 1}
+        pointSize={5}
+        pointColor={{ from: "seriesColor" }}
         enableArea
         areaOpacity={1}
         defs={[
@@ -155,8 +160,17 @@ function Activity({
         gridYValues={4}
         enableGridX={false}
         useMesh
-        legends={[legend(look)]}
-        layers={["grid", "axes", "areas", activityStrokes, "mesh", "legends"]}
+        legends={[
+          {
+            ...legend(look),
+            // The daily line is deliberately pale; its swatch must still read.
+            data: [
+              { id: EACH_DAY, label: EACH_DAY, color: `color-mix(in srgb, ${spec.line} 40%, transparent)` },
+              { id: AVERAGE, label: AVERAGE, color: spec.line },
+            ].reverse(),
+          },
+        ]}
+        layers={["grid", "axes", "areas", activityStrokes, "points", "mesh", "legends"]}
         tooltip={({ point }) => (
           <TipBox tip={spec.tip(offset + point.indexInSeries)} />
         )}
@@ -177,10 +191,12 @@ interface BarCtx {
   labels?: string[];
   labelColor: string;
 }
+/** The row field that holds the label a bar is indexed by (a series cannot be called this). */
+const INDEX = "_index_";
 const BarContext = createContext<BarCtx | null>(null);
 
 /** A bar drawn as a pill, never shorter than 2 px, with a tooltip on hover. */
-function PillBar<D extends BarDatum>({ bar }: BarItemProps<D>) {
+function PillBar<D extends BarDatum>({ bar, style }: BarItemProps<D>) {
   const ctx = useContext(BarContext);
   const { showTooltipFromEvent, hideTooltip } = useTooltip();
   if (!ctx || bar.height <= 0 || bar.width <= 0) return null;
@@ -190,21 +206,29 @@ function PillBar<D extends BarDatum>({ bar }: BarItemProps<D>) {
       <TipBox tip={ctx.tip(i, ctx.seriesIndex(String(bar.data.id)))} />,
       e,
     );
+  // Nivo 0.99 places a bar with `style.transform`; `bar.x` is not its position. So the bar
+  // is drawn at 0,0 inside a group that carries that transform.
+  const at = { x: 0, y: 0, width: bar.width, height: bar.height };
   const r = ctx.horizontal
     ? (() => {
         const w = Math.max(bar.width, 2);
         return {
-          x: bar.x,
-          y: bar.y,
+          x: 0,
+          y: 0,
           width: w,
           height: bar.height,
           rx: Math.max(0, Math.min(ctx.radius, w / 2, bar.height / 2)),
         };
       })()
-    : pillRect(bar, ctx.radius);
+    : pillRect(at, ctx.radius);
   const label = ctx.labels?.[i];
   return (
-    <g onMouseEnter={show} onMouseMove={show} onMouseLeave={hideTooltip}>
+    <animated.g
+      transform={style.transform}
+      onMouseEnter={show}
+      onMouseMove={show}
+      onMouseLeave={hideTooltip}
+    >
       <rect {...r} fill={bar.color} />
       {label !== undefined && (
         <text
@@ -217,7 +241,7 @@ function PillBar<D extends BarDatum>({ bar }: BarItemProps<D>) {
           {label}
         </text>
       )}
-    </g>
+    </animated.g>
   );
 }
 
@@ -230,12 +254,10 @@ function Bars({
   const horizontal = spec.orientation === "horizontal";
   const n = spec.index.length;
   const order = spec.index.map((_, i) => (horizontal ? n - 1 - i : i));
-  const rows = order.map((i) =>
-    Object.fromEntries(spec.series.map((s, k) => [s.name, spec.values[k]?.[i] ?? 0])),
-  );
-  const label = new Map<object, string>(
-    rows.map((row, k) => [row, spec.index[order[k] as number] as string]),
-  );
+  const rows = order.map((i) => ({
+    ...Object.fromEntries(spec.series.map((s, k) => [s.name, spec.values[k]?.[i] ?? 0])),
+    [INDEX]: spec.index[i] as string,
+  }));
   const grouped = spec.layout === "grouped";
   const ctx: BarCtx = {
     tip: spec.tip,
@@ -253,7 +275,7 @@ function Bars({
         height={spec.height}
         data={rows}
         keys={spec.series.map((s) => s.name)}
-        indexBy={(d) => label.get(d) ?? ""}
+        indexBy={INDEX}
         layout={spec.orientation}
         groupMode={grouped ? "grouped" : "stacked"}
         theme={nivoTheme(look)}
@@ -262,7 +284,7 @@ function Bars({
         margin={{
           top: TOP,
           right: 16,
-          bottom: 32,
+          bottom: BOTTOM,
           left: horizontal ? spec.labelWidth : 48,
         }}
         padding={0.22}
@@ -303,10 +325,7 @@ function Ranked({
 }: Props & { spec: Extract<Spec, { kind: "ranked" }>; animate: boolean }) {
   const n = spec.labels.length;
   const order = spec.labels.map((_, i) => n - 1 - i);
-  const rows = order.map((i) => ({ value: spec.values[i] ?? 0 }));
-  const label = new Map<object, string>(
-    rows.map((row, k) => [row, spec.labels[order[k] as number] as string]),
-  );
+  const rows = order.map((i) => ({ value: spec.values[i] ?? 0, [INDEX]: spec.labels[i] as string }));
   const ctx: BarCtx = {
     tip: (i) => spec.tip(i),
     original: (i) => order[i] as number,
@@ -323,7 +342,7 @@ function Ranked({
         height={spec.height}
         data={rows}
         keys={["value"]}
-        indexBy={(d) => label.get(d) ?? ""}
+        indexBy={INDEX}
         layout="horizontal"
         theme={nivoTheme(look)}
         animate={animate}
@@ -349,6 +368,7 @@ function Heat({
   width,
   animate,
 }: Props & { spec: Extract<Spec, { kind: "heat" }>; animate: boolean }) {
+  const top = Math.max(0, ...spec.values.flat());
   const data = spec.days.map((day, d) => ({
     id: day,
     data: spec.hours.map((h, i) => ({ x: h, y: spec.values[d]?.[i] ?? 0 })),
@@ -360,7 +380,7 @@ function Heat({
       data={data}
       theme={nivoTheme(look)}
       animate={animate}
-      margin={{ top: 28, right: 12, bottom: 56, left: 96 }}
+      margin={{ top: 28, right: 12, bottom: 84, left: 96 }}
       colors={{ type: "quantize", colors: [...spec.scale] }}
       cellComponent={spec.cell === "circle" ? "circle" : "rect"}
       borderRadius={look.shape.barRadius}
@@ -375,13 +395,15 @@ function Heat({
       legends={[
         {
           anchor: "bottom-left",
-          translateY: 44,
-          length: 200,
-          thickness: 8,
+          translateY: 36,
+          length: 240,
+          thickness: 10,
+          ticks: top < 4 ? top + 1 : 4,
+          tickFormat: (v: number) => String(Math.round(v)),
           direction: "row",
           tickPosition: "after",
           tickSize: 3,
-          tickSpacing: 4,
+          tickSpacing: 6,
           tickOverlap: false,
           title: "Messages",
           titleAlign: "start",
@@ -453,6 +475,8 @@ function Lines({
     id: s.name,
     data: spec.x.map((x, i) => ({ x, y: s.values[i] ?? null })),
   }));
+  // A series with one value has no line to draw, so show its points.
+  const sparse = spec.series.some((s) => s.values.filter((v) => v !== null && v !== undefined).length <= 1);
   const ends = spec.ends;
   const endLayer: LineCustomSvgLayer<LineSeries> = ({ xScale, yScale }) => (
     <g>
@@ -481,21 +505,23 @@ function Lines({
       margin={{
         top: TOP,
         right: ends ? labelMargin(ends.map((e) => e.name)) : 16,
-        bottom: 32,
-        left: 56,
+        bottom: BOTTOM,
+        left: 76,
       }}
       xScale={{ type: "point" }}
       yScale={{ type: "linear", min: 0, max: "auto" }}
       curve="monotoneX"
       lineWidth={2}
-      enablePoints={false}
+      enablePoints={sparse}
+      pointSize={6}
+      pointColor={{ from: "seriesColor" }}
       axisBottom={{ tickSize: 0, format: (v: string) => monthTick(v) }}
       axisLeft={{
         tickSize: 0,
         tickValues: 4,
         legend: spec.yLabel,
         legendPosition: "middle",
-        legendOffset: -44,
+        legendOffset: -64,
       }}
       gridYValues={4}
       enableGridX={false}
@@ -505,6 +531,7 @@ function Lines({
         "grid",
         "axes",
         "lines",
+        "points",
         "mesh",
         "legends",
         ...(ends ? [endLayer] : []),

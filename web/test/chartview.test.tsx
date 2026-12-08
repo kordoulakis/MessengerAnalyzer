@@ -103,6 +103,26 @@ describe("<ChartView>", () => {
     expect(drawn()).toBe(all);
   });
 
+  it("places each bar in its own band", () => {
+    const ids = dash.map((c) => c.id);
+    for (const [id, axis] of [["monthly", "x"], ["share", "x"], ["response-times", "x"], ["kinds", "y"], ["top-words", "y"]] as const) {
+      expect(ids, id).toContain(id);
+      const { container, unmount } = render(<ChartView spec={specOf(id)} look={look} width={600} />);
+      const places = new Set<number>();
+      for (const rect of container.querySelectorAll<SVGRectElement>("svg rect[rx]")) {
+        if (!(Number(rect.getAttribute("width")) > 0 && Number(rect.getAttribute("height")) > 0)) continue;
+        let off = Number(rect.getAttribute(axis) ?? 0);
+        for (let n: Element | null = rect.parentElement; n; n = n.parentElement) {
+          const m = /translate\(\s*([-\d.e]+)[ ,]+([-\d.e]+)\s*\)/.exec(n.getAttribute("transform") ?? n.getAttribute("style") ?? "");
+          if (m) off += Number(m[axis === "x" ? 1 : 2]);
+        }
+        places.add(Math.round(off));
+      }
+      expect(places.size, id).toBeGreaterThan(1);
+      unmount();
+    }
+  });
+
   it("heat uses circles for the Nostos theme", () => {
     const spec = specOf("rhythm");
     expect(spec.kind === "heat" && spec.cell).toBe("circle");
