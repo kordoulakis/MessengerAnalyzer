@@ -58,8 +58,8 @@ no-referrer` as HTTP headers; the build also embeds the policy as a meta tag.
 
 ## Design
 
-The reference is the "Design language" section of
-[../docs/superpowers/specs/2026-12-07-web-app-design.md](../docs/superpowers/specs/2026-12-07-web-app-design.md).
+The reference is the themes design,
+[../docs/superpowers/specs/2026-12-08-themes-design.md](../docs/superpowers/specs/2026-12-08-themes-design.md).
 Colours, shapes and fonts live only in `src/themes/*.ts`; a test fails on colour
 literals anywhere else. `src/themes/types.ts` defines a theme (a light and a dark palette
 plus a shape), `nostos.ts` is the default theme, `shared.ts` holds values common to

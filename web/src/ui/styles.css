@@ -130,5 +130,13 @@ h1, h2 { margin: 0; }
 .card th, .card td { padding: var(--space-1) 10px; border-bottom: 1px solid var(--grid); text-align: right; white-space: nowrap; }
 .card th:first-child, .card td:first-child { text-align: left; }
 .card thead th { position: sticky; top: 0; background: var(--surface); color: var(--text-2); font-weight: 600; }
-.range-buttons { display: flex; gap: var(--space-1); justify-content: flex-end; margin-bottom: var(--space-1); }
+.activity-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1); }
+.range-buttons { display: flex; gap: var(--space-1); justify-content: flex-end; margin-left: auto; }
 @container (max-width: 600px) { .range-buttons { display: none; } }
+/* The pressed range reads as chosen: a grid-coloured fill and full-strength text. */
+.range-buttons [aria-pressed="true"] { background: var(--grid); color: var(--text); border-color: var(--text-2); font-weight: 600; }
+/* One wrapped legend for every multi-series chart: a dot and the full name. */
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 0 0 var(--space-1); padding: 0; color: var(--text-2); font-size: 13px; line-height: 1.4; }
+.legend li { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.legend-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; }
+.legend-name { min-width: 0; overflow-wrap: anywhere; }

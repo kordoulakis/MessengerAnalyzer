@@ -10,3 +10,6 @@ export const CHARTS_CHUNK = /\/assets\/charts-[^/]+\.js$/;
 
 /** Pick files through the hidden file input, as the "Choose files" button would. */
 export const pickFiles = (page: Page, files: string[]) => page.getByTestId("file-input").setInputFiles(files);
+
+/** Ten people in one chat (the Messenger JSON layout), for legends that have to wrap. */
+export const SAMPLE10 = join(import.meta.dirname, "..", "test", "fixtures", "sample10");

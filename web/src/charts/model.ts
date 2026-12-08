@@ -153,16 +153,26 @@ export function trimDays<T extends { date: string }>(
   return days.filter((x) => x.date >= cutoff);
 }
 
-/** A bar as a pill: at least `minHeight` tall with its bottom fixed, corner radius within half its size. */
+/**
+ * A bar as a pill: at least `minSize` thick along its value axis, anchored where it starts
+ * (its bottom for vertical bars, its left edge for horizontal ones), corner radius within
+ * half its size. A negative size (a segment thinner than the gap) counts as zero.
+ */
 export function pillRect(
   b: { x: number; y: number; width: number; height: number },
   radius: number,
-  minHeight = 2,
+  minSize = 2,
+  orientation: "vertical" | "horizontal" = "vertical",
 ): { x: number; y: number; width: number; height: number; rx: number } {
-  const height = Math.max(b.height, minHeight);
-  const y = b.y + b.height - height;
-  const rx = Math.max(0, Math.min(radius, b.width / 2, height / 2));
-  return { x: b.x, y, width: b.width, height, rx };
+  const w = Math.max(b.width, 0);
+  const h = Math.max(b.height, 0);
+  if (orientation === "horizontal") {
+    const width = Math.max(w, minSize);
+    return { x: b.x, y: b.y, width, height: h, rx: Math.max(0, Math.min(radius, width / 2, h / 2)) };
+  }
+  const height = Math.max(h, minSize);
+  const y = b.y + h - height;
+  return { x: b.x, y, width: w, height, rx: Math.max(0, Math.min(radius, w / 2, height / 2)) };
 }
 
 // --------------------------------------------------------------------------- builders

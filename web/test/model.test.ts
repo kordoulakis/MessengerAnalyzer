@@ -511,6 +511,14 @@ describe("helpers", () => {
     });
   });
 
+  it("pillRect keeps a thin or negative segment visible, vertically and horizontally", () => {
+    expect(pillRect({ x: 0, y: 50, width: 20, height: -1.2 }, 8)).toMatchObject({ y: 48, height: 2, rx: 1 });
+    const h = pillRect({ x: 10, y: 4, width: 0.4, height: 16 }, 8, 2, "horizontal");
+    expect(h).toEqual({ x: 10, y: 4, width: 2, height: 16, rx: 1 });
+    expect(pillRect({ x: 0, y: 0, width: 50, height: 16 }, 8, 2, "horizontal")).toMatchObject({ width: 50, rx: 8 });
+    expect(pillRect({ x: 0, y: 0, width: -3, height: 16 }, 8, 2, "horizontal").width).toBe(2);
+  });
+
   it("labelMargin grows with the longest label and stays within 60..220", () => {
     expect(labelMargin([])).toBe(60);
     expect(labelMargin(["ab"])).toBe(60);

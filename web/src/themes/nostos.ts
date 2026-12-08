@@ -38,7 +38,7 @@ export const NOSTOS: ThemeDef = {
     border: "rgba(255,255,255,0.08)",
     cardShadow: "none",
     people: ["#9b7bff", "#ff7a5c", "#1fd1a0", "#4aa3ff", "#f0b429", "#ff6fae", "#2ec4d6", "#d98a4a"],
-    other: "#7a7973",
+    other: "#6c6b66",
     context: "#2a2540",
     line: "#a98cff",
     sequential: ["#26221e", "#4a3420", "#7a4a1c", "#b8661a", "#f08a24", "#ff6b4a", "#ff5fa2"],

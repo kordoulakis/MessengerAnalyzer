@@ -5,6 +5,12 @@
   box-sizing: border-box;
 }
 
+/* Before the theme script runs, follow the system: no white flash for dark-mode users. */
+:root {
+  color-scheme: light dark;
+  background: Canvas;
+}
+
 body {
   margin: 0;
   background: var(--page);

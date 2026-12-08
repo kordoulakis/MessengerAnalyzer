@@ -1,5 +1,6 @@
 import { FONT } from "../themes/shared";
-import type { Look } from "../themes/types";
+import type { Look, Palette } from "../themes/types";
+import { contrast } from "../ui/contrast";
 
 /** The Nivo `theme` prop for a look: quiet text-2 ticks, grid lines, no axis lines. */
 export function nivoTheme(look: Look) {
@@ -33,4 +34,9 @@ export function nivoTheme(look: Look) {
       },
     },
   };
+}
+
+/** The text colour (the theme's text or its surface) that reads better on `bg`. */
+export function readableOn(bg: string, p: Palette): string {
+  return contrast(p.text, bg) >= contrast(p.surface, bg) ? p.text : p.surface;
 }

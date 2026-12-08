@@ -71,3 +71,21 @@ test("Greek text uses the web font", async ({ page }) => {
   expect(await page.evaluate(() => document.fonts.check('16px "IBM Plex Sans Variable"', "Βασίλης"))).toBe(true);
   expect(fonts.some((url) => url.includes("greek"))).toBe(true);
 });
+
+test("a bar tooltip has an opaque background", async ({ page }) => {
+  await page.goto("/");
+  await pickFiles(page, META_ZIPS);
+  await page.getByRole("button", { name: "Ana" }).click();
+  const card = page.locator("section.card", { has: page.getByRole("heading", { name: "Messages per month" }) });
+  const bar = card.locator("svg rect[rx]").first();
+  await bar.scrollIntoViewIfNeeded();
+  await bar.hover();
+  const tip = page.locator("div[style*='box-shadow']").filter({ hasText: /\d/ }).first();
+  await expect(tip).toBeVisible();
+  const [bg, border] = await tip.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return [s.backgroundColor, s.borderTopWidth];
+  });
+  expect(bg).not.toMatch(/^(transparent|rgba\(0, 0, 0, 0\))$/);
+  expect(border).toBe("1px");
+});

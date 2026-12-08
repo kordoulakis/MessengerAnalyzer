@@ -6,7 +6,9 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { dashboardData, type ChartData } from "../src/analysis/dashboard";
 import { loadConversation, openInput } from "../src/input/collect";
 import { specFor, type Spec } from "../src/charts/model";
-import { lookFor, themeById } from "../src/themes";
+import { DEFAULT_THEME_ID, THEMES, lookFor, themeById } from "../src/themes";
+import { contrast } from "../src/ui/contrast";
+import { readableOn } from "../src/charts/nivoTheme";
 import { FIXTURES } from "./helpers";
 
 let lineData: number[] | undefined;
@@ -36,7 +38,7 @@ vi.mock("@nivo/line", async (orig) => {
 import ChartView from "../src/charts/ChartView";
 
 const TZ = "Europe/Athens";
-const look = lookFor(themeById("nostos"), "light");
+const look = lookFor(themeById(DEFAULT_THEME_ID), "light");
 let dash: ChartData[];
 
 function filesOf(name: string): File[] {
@@ -150,5 +152,148 @@ describe("<ChartView>", () => {
     match(false);
     render(<ChartView spec={specOf("monthly")} look={look} width={600} />);
     expect(animate.bar?.every((a) => a === true)).toBe(true);
+  });
+});
+
+const A = "#aa0000";
+const B = "#0000bb";
+const bars = (id: string, over: Partial<Extract<Spec, { kind: "bars" }>>): Spec => {
+  const base = specOf(id);
+  if (base.kind !== "bars") throw new Error("expected bars");
+  return {
+    ...base,
+    index: ["2020-01"],
+    series: [{ name: "A", color: A }, { name: "B", color: B }],
+    values: [[500], [1]],
+    ...over,
+  };
+};
+const rectsOf = (c: HTMLElement, fill: string) =>
+  [...c.querySelectorAll<SVGRectElement>("svg rect[rx]")].filter((r) => r.getAttribute("fill") === fill);
+
+describe("<ChartView> thin segments", () => {
+  it("draws a 1-in-500 segment on the monthly chart", () => {
+    const { container } = render(<ChartView spec={bars("monthly", {})} look={look} width={800} />);
+    const b = rectsOf(container, B);
+    expect(b).toHaveLength(1);
+    expect(Number(b[0]?.getAttribute("height"))).toBeGreaterThanOrEqual(2);
+  });
+  it("draws a thin share segment", () => {
+    const spec = bars("share", { values: [[99.8], [0.2]] });
+    const { container } = render(<ChartView spec={spec} look={look} width={800} />);
+    const b = rectsOf(container, B);
+    expect(b).toHaveLength(1);
+    expect(Number(b[0]?.getAttribute("height"))).toBeGreaterThanOrEqual(2);
+  });
+  it("draws a thin horizontal segment", () => {
+    const spec = bars("monthly", { index: ["word"], orientation: "horizontal", indexAxis: "category", labelWidth: 60 });
+    const { container } = render(<ChartView spec={spec} look={look} width={800} />);
+    const b = rectsOf(container, B);
+    expect(b).toHaveLength(1);
+    expect(Number(b[0]?.getAttribute("width"))).toBeGreaterThanOrEqual(2);
+  });
+  it("draws nothing for a zero value", () => {
+    const spec = bars("monthly", { values: [[500], [0]] });
+    const { container } = render(<ChartView spec={spec} look={look} width={800} />);
+    expect(rectsOf(container, B)).toHaveLength(0);
+  });
+});
+
+const HOSTILE = '<a href="https://x">Ana</a> %{y}';
+const hover = (c: HTMLElement) => {
+  const g = c.querySelector("svg rect[rx]")?.parentElement as Element;
+  fireEvent.mouseEnter(g, { clientX: 50, clientY: 50 });
+  fireEvent.mouseMove(g, { clientX: 50, clientY: 50 });
+};
+
+describe("<ChartView> tooltip and legend", () => {
+  it("gives the tooltip a background from the look", () => {
+    const { container } = render(<ChartView spec={bars("monthly", {})} look={look} width={800} />);
+    hover(container);
+    const title = screen.getByText(specOf("monthly").kind === "bars" ? bars("monthly", {}).tip(0, 0).title : "");
+    const box = title.parentElement as HTMLElement;
+    const bg = getComputedStyle(box).backgroundColor;
+    expect(bg).not.toBe("");
+    expect(bg).not.toBe("transparent");
+    expect(bg).not.toMatch(/rgba\(0, 0, 0, 0\)/);
+    expect(getComputedStyle(box).borderTopWidth).toBe("1px");
+  });
+  it("shows a hostile name as exact text in the legend and the tooltip", () => {
+    const spec = bars("monthly", { series: [{ name: HOSTILE, color: A }, { name: "B", color: B }] });
+    const { container } = render(<ChartView spec={spec} look={look} width={800} />);
+    const items = [...container.querySelectorAll(".legend li")].map((li) => li.textContent);
+    expect(items).toEqual([HOSTILE, "B"]);
+    expect(container.querySelector("a")).toBeNull();
+    hover(container);
+    expect(screen.getAllByText(HOSTILE).length).toBeGreaterThan(0);
+    expect(document.body.querySelector("a")).toBeNull();
+  });
+  it("lists every series of a multi-series chart in one wrapped HTML legend, in order", () => {
+    for (const id of ["monthly", "share", "response-times", "response-trend", "words", "keywords"]) {
+      if (!dash.some((c) => c.id === id)) continue;
+      const spec = specOf(id);
+      if (spec.kind !== "bars" && spec.kind !== "lines") continue;
+      const { container, unmount } = render(<ChartView spec={spec} look={look} width={400} />);
+      if (spec.series.length > 1) {
+        expect([...container.querySelectorAll(".legend li")].map((li) => li.textContent), id).toEqual(
+          spec.series.map((s) => s.name),
+        );
+      }
+      unmount();
+    }
+  });
+  it("keeps a sender named _index_ drawn", () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const spec = bars("monthly", { series: [{ name: "_index_", color: A }, { name: "B", color: B }] });
+    const { container } = render(<ChartView spec={spec} look={look} width={800} />);
+    expect(rectsOf(container, A)).toHaveLength(1);
+    expect(Number(rectsOf(container, A)[0]?.getAttribute("height"))).toBeGreaterThan(10);
+    expect(rectsOf(container, B)).toHaveLength(1);
+    expect(err).not.toHaveBeenCalled();
+    err.mockRestore();
+  });
+  it("puts a % on the value axis of percent charts", () => {
+    const { container } = render(<ChartView spec={specOf("share")} look={look} width={800} />);
+    expect(container.textContent).toMatch(/40%/);
+  });
+});
+
+describe("<ChartView> ring", () => {
+  const ring = (name: string): Spec => {
+    const base = specOf("participants");
+    if (base.kind !== "ring") throw new Error("expected ring");
+    return { ...base, slices: base.slices.map((s, i) => (i === 0 ? { ...s, name } : s)) };
+  };
+  it("never cuts a long name from the left: it is kept whole or ends in an ellipsis, with the full name in a title", () => {
+    const long = "Christopher Alexandropoulos";
+    const { container } = render(<ChartView spec={ring(long)} look={look} width={390} />);
+    const titles = [...container.querySelectorAll("title")].map((t) => t.textContent);
+    expect(titles).toContain(long);
+    const texts = [...container.querySelectorAll("svg text")].map((t) => t.textContent ?? "");
+    const shown = texts.find((t) => long.startsWith(t.replace("\u2026", "")) && t.length > 3);
+    expect(shown).toBeTruthy();
+  });
+  it("picks a % label colour with 4.5:1 on every slice colour, in every theme and mode", () => {
+    for (const theme of THEMES) {
+      for (const mode of ["light", "dark"] as const) {
+        const p = lookFor(theme, mode).palette;
+        for (const c of [...p.people, p.other]) {
+          expect(contrast(readableOn(c, p), c), `${theme.id} ${mode} ${c}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
+  });
+});
+
+describe("<ChartView> lines", () => {
+  it("lists every series for the hovered month in one tooltip", () => {
+    const spec = specOf("response-trend");
+    if (spec.kind !== "lines") throw new Error("expected lines");
+    const { container } = render(<ChartView spec={spec} look={look} width={800} />);
+    const slice = container.querySelector("svg rect[data-ref^='slice']") as Element | null;
+    expect(slice, "a slice hit area").toBeTruthy();
+    fireEvent.mouseEnter(slice as Element, { clientX: 100, clientY: 100 });
+    fireEvent.mouseMove(slice as Element, { clientX: 100, clientY: 100 });
+    for (const s of spec.series) expect(screen.getAllByText(s.name).length).toBeGreaterThan(1);
   });
 });

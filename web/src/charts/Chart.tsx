@@ -35,7 +35,7 @@ export function Chart({ chart, look }: { chart: ChartData; look: Look }) {
     <section className={`card${chart.wide ? " wide" : ""}`}>
       <h2>{chart.title}</h2>
       <p className="sub">{chart.subtitle}</p>
-      <div className="plot" ref={plot} style={{ height: spec.height }}>
+      <div className="plot" ref={plot} style={{ minHeight: spec.height }}>
         {width > 0 && (
           <Suspense fallback={null}>
             <ChartView spec={spec} look={look} width={width} />
