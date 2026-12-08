@@ -89,16 +89,13 @@ export function useAppearance(): { appearance: Appearance; look: Look; cycleMode
     document.documentElement.style.colorScheme = resolve(appearance.mode, dark);
   }, [appearance, dark]);
 
-  const update = useCallback((change: (a: Appearance) => Appearance) => {
-    setAppearance((a) => {
-      const next = change(a);
-      saveAppearance(next);
-      return next;
-    });
+  const update = useCallback((next: Appearance) => {
+    saveAppearance(next);
+    setAppearance(next);
   }, []);
 
-  const cycleMode = useCallback(() => update((a) => ({ ...a, mode: NEXT[a.mode] })), [update]);
-  const setTheme = useCallback((id: string) => update((a) => ({ ...a, themeId: themeById(id).id })), [update]);
+  const cycleMode = useCallback(() => update({ ...appearance, mode: NEXT[appearance.mode] }), [update, appearance]);
+  const setTheme = useCallback((id: string) => update({ ...appearance, themeId: themeById(id).id }), [update, appearance]);
 
   const mode = resolve(appearance.mode, dark);
   const look = useMemo(() => lookFor(themeById(appearance.themeId), mode), [appearance.themeId, mode]);

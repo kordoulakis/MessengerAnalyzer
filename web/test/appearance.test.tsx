@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { THEMES } from "../src/themes";
+import type { ThemeDef } from "../src/themes/types";
 import { themeCss } from "../src/themes/css";
 import { NOSTOS } from "../src/themes/nostos";
 import { STORAGE_KEY, applyAppearance, loadAppearance, saveAppearance, useAppearance } from "../src/ui/appearance";
@@ -161,5 +162,46 @@ describe("<ThemePicker>", () => {
     expect(THEMES.length).toBeLessThan(2);
     const { container } = render(<ThemePicker themeId="default" onChange={() => undefined} />);
     expect(container.innerHTML).toBe("");
+  });
+});
+
+describe("with several themes", () => {
+  const second: ThemeDef = { ...NOSTOS, id: "x", name: "Second", light: { ...NOSTOS.light, page: "#123456" } };
+  const list = THEMES as ThemeDef[];
+  beforeEach(() => void list.push(second));
+  afterEach(() => void list.pop());
+
+  it("the picker lists the theme names under a Look label and reports changes", () => {
+    const onChange = vi.fn();
+    render(<ThemePicker themeId="default" onChange={onChange} />);
+    const select = screen.getByLabelText("Look") as HTMLSelectElement;
+    expect(Array.from(select.options).map((o) => o.textContent)).toEqual([NOSTOS.name, "Second"]);
+    expect(select.value).toBe("default");
+    fireEvent.change(select, { target: { value: "x" } });
+    expect(onChange).toHaveBeenCalledWith("x");
+  });
+
+  it("setTheme saves, rewrites the CSS and keeps the mode", () => {
+    const { result } = renderHook(() => useAppearance());
+    act(() => result.current.cycleMode()); // light
+    act(() => result.current.setTheme("x"));
+    expect(result.current.appearance).toEqual({ themeId: "x", mode: "light" });
+    expect(result.current.look.theme.id).toBe("x");
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual({ themeId: "x", mode: "light" });
+    expect(document.getElementById("theme")?.textContent).toBe(themeCss(second));
+    expect(document.documentElement.dataset.theme).toBe("light");
+  });
+
+  it("setTheme with an unknown id falls back to the default", () => {
+    const { result } = renderHook(() => useAppearance());
+    act(() => result.current.setTheme("x"));
+    act(() => result.current.setTheme("bogus"));
+    expect(result.current.appearance).toEqual({ themeId: "default", mode: "auto" });
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual({ themeId: "default", mode: "auto" });
+  });
+
+  it("a saved second theme loads", () => {
+    localStorage.setItem(STORAGE_KEY, '{"themeId":"x","mode":"dark"}');
+    expect(loadAppearance()).toEqual({ themeId: "x", mode: "dark" });
   });
 });
