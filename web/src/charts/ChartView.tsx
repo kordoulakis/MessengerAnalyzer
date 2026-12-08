@@ -111,7 +111,7 @@ function Activity({
     { id: AVERAGE, data: days.map((d) => ({ x: at(d), y: d.avg })) },
   ];
   return (
-    <div className="activity" data-days={days.length}>
+    <div className="activity">
       <div className="range-buttons">
         {RANGES.map(([r, label]) => (
           <Button

@@ -9,6 +9,7 @@ import { specFor, type Spec } from "../src/charts/model";
 import { lookFor, themeById } from "../src/themes";
 import { FIXTURES } from "./helpers";
 
+let lineData: number[] | undefined;
 const animate: Record<string, unknown[]> = {};
 vi.mock("@nivo/bar", async (orig) => {
   const m = await orig<typeof import("@nivo/bar")>();
@@ -17,6 +18,17 @@ vi.mock("@nivo/bar", async (orig) => {
     Bar: (p: { animate?: boolean }) => {
       (animate.bar ??= []).push(p.animate);
       return createElement(m.Bar as ComponentType<object>, p);
+    },
+  };
+});
+
+vi.mock("@nivo/line", async (orig) => {
+  const m = await orig<typeof import("@nivo/line")>();
+  return {
+    ...m,
+    Line: (p: { data: { data: unknown[] }[] }) => {
+      (lineData ??= []).push(p.data[0]?.data.length ?? 0);
+      return createElement(m.Line as ComponentType<object>, p);
     },
   };
 });
@@ -47,6 +59,7 @@ beforeAll(async () => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  lineData = undefined;
   for (const k of Object.keys(animate)) delete animate[k];
 });
 
@@ -79,7 +92,8 @@ describe("<ChartView>", () => {
   it("range buttons trim the activity chart", () => {
     const spec = specOf("activity");
     const { container } = render(<ChartView spec={spec} look={look} width={600} />);
-    const drawn = (): number => Number(container.querySelector("[data-days]")?.getAttribute("data-days"));
+    const drawn = (): number => lineData?.[lineData.length - 1] ?? -1;
+    expect(container.querySelector("svg")).toBeTruthy();
     const all = drawn();
     expect(all).toBe(spec.kind === "activity" ? spec.days.length : -1);
     fireEvent.click(screen.getByRole("button", { name: "3m" }));
