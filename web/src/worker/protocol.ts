@@ -35,7 +35,12 @@ export type ResponseValue = OpenResult | Summary | DashboardData | SearchResult;
 
 export type Response =
   | { id: number; ok: true; value: ResponseValue }
-  | { id: number; ok: false; error: string };
+  /**
+   * `superseded: true` means a newer `open`/`choose` started before this one finished, so its result
+   * was discarded and no worker state was written. The client never settles such a promise
+   * (the newer request's answer is the one the UI wants).
+   */
+  | { id: number; ok: false; error: string; superseded?: true };
 
 export type WorkerEvent =
   | { event: "progress"; progress: Progress }
@@ -44,3 +49,5 @@ export type WorkerEvent =
 export type WorkerMessage = Response | WorkerEvent;
 
 export const GENERIC_ERROR = "Something went wrong reading these files.";
+
+export const SUPERSEDED_ERROR = "superseded";

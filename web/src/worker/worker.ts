@@ -8,6 +8,7 @@ import { LoaderError } from "../loaders/errors";
 import type { Conversation, Platform } from "../model";
 import {
   GENERIC_ERROR,
+  SUPERSEDED_ERROR,
   type OpenResult,
   type Request,
   type ResponseValue,
@@ -61,6 +62,8 @@ const summaryOf = (conv: Conversation): Summary => ({
   to: conv.messages.at(-1)?.ts ?? 0,
 });
 
+class Superseded extends Error {}
+
 const yieldToQueue = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 export function createHandler(): (request: Request, post: Post) => Promise<void> {
@@ -70,8 +73,10 @@ export function createHandler(): (request: Request, post: Post) => Promise<void>
   let dashboard: DashboardData | null = null;
   /** Bumped by every `open`, which also stops background title work of an earlier one. */
   let generation = 0;
+  /** Bumped by every `open` and `choose`; a load that finds it changed has been superseded. */
+  let epoch = 0;
 
-  async function load(chat: ChatRef, platform: Platform | undefined, post: Post): Promise<Summary> {
+  async function load(chat: ChatRef, platform: Platform | undefined, post: Post, token: number): Promise<Summary> {
     const throttle = new ProgressThrottle(post);
     conversation = null;
     dashboard = null;
@@ -82,9 +87,11 @@ export function createHandler(): (request: Request, post: Post) => Promise<void>
       throttle.flush();
       throw e;
     }
+    if (token !== epoch) throw new Superseded();
     throttle.push({ stage: "analysing" });
     const data = dashboardData(conv, tz);
     throttle.flush();
+    if (token !== epoch) throw new Superseded();
     conversation = conv;
     dashboard = data;
     return summaryOf(conv);
@@ -110,14 +117,16 @@ export function createHandler(): (request: Request, post: Post) => Promise<void>
       case "open": {
         generation++;
         const mine = generation;
+        const token = ++epoch;
         tz = request.tz;
         chats = new Map();
         conversation = null;
         dashboard = null;
         const opened = await openInput(request.files);
+        if (token !== epoch) throw new Superseded();
         if (opened.kind === "single") {
           chats = new Map([[opened.chat.id, opened.chat]]);
-          return { kind: "single", summary: await load(opened.chat, undefined, post) } satisfies OpenResult;
+          return { kind: "single", summary: await load(opened.chat, undefined, post, token) } satisfies OpenResult;
         }
         chats = new Map(opened.chats.map((c) => [c.id, c]));
         void titles(opened.chats, mine, post);
@@ -129,7 +138,7 @@ export function createHandler(): (request: Request, post: Post) => Promise<void>
       case "choose": {
         const chat = chats.get(request.chatId);
         if (!chat) throw new LoaderError("That chat is no longer available. Drop the files again.");
-        return load(chat, request.platform, post);
+        return load(chat, request.platform, post, ++epoch);
       }
       case "dashboard":
         if (!dashboard) throw new LoaderError("No conversation is open.");
@@ -144,7 +153,9 @@ export function createHandler(): (request: Request, post: Post) => Promise<void>
     try {
       post({ id: request.id, ok: true, value: await run(request, post) });
     } catch (e) {
-      if (e instanceof LoaderError) {
+      if (e instanceof Superseded) {
+        post({ id: request.id, ok: false, error: SUPERSEDED_ERROR, superseded: true });
+      } else if (e instanceof LoaderError) {
         post({ id: request.id, ok: false, error: e.message });
       } else {
         console.error(e);

@@ -37,10 +37,9 @@ function rig() {
   const post = (m: WorkerMessage): void => void posted.push(m);
   let id = 0;
   const send = async (body: Record<string, unknown>): Promise<Response> => {
-    const before = posted.length;
-    await handle({ ...body, id: ++id } as Request, post);
-    const answer = posted.slice(before).find((m): m is Response => "ok" in m && m.id === id)!;
-    return answer;
+    const mine = ++id;
+    await handle({ ...body, id: mine } as Request, post);
+    return posted.find((m): m is Response => "ok" in m && m.id === mine)!;
   };
   const progress = () => posted.flatMap((m) => ("event" in m && m.event === "progress" ? [m.progress] : []));
   return { send, posted, progress };
@@ -101,6 +100,31 @@ describe("worker", () => {
     expect(posted.filter((m) => "event" in m && m.event === "title")).toEqual([]);
   });
 
+  it("a superseded open does not overwrite newer state", async () => {
+    const { send, posted } = rig();
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const slow = small("a_1", "Slow");
+    const original = slow.arrayBuffer.bind(slow);
+    Object.defineProperty(slow, "arrayBuffer", { value: async () => (await gate, original()) });
+
+    const first = send({ type: "open", files: [slow], tz: "UTC" });
+    await new Promise((r) => setTimeout(r, 10));
+    const second = await send({ type: "open", files: [small("b_2", "Fast")], tz: "UTC" });
+    expect(second.ok).toBe(true);
+    release();
+    const late = await first;
+    expect(late).toMatchObject({ ok: false, error: "superseded", superseded: true });
+
+    const dash = await send({ type: "dashboard" });
+    expect(dash.ok).toBe(true);
+    const found = await send({ type: "choose", chatId: "a_1" });
+    expect(found.ok).toBe(false); // A's chat list was never stored
+    expect(posted.filter((m) => "ok" in m && m.ok && "kind" in m.value)).toHaveLength(1);
+    const again = await send({ type: "open", files: [small("b_2", "Fast")], tz: "UTC" });
+    expect(again.ok && (again.value as OpenResult & { kind: "single" }).summary.title).toBe("Fast");
+  });
+
   it("unknown error becomes generic message", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const { send } = rig();
@@ -117,22 +141,28 @@ describe("worker", () => {
   });
 
   it("choose posts progress", async () => {
-    const { send, progress, posted } = rig();
+    const { send, posted } = rig();
     const opened = await send({ type: "open", files: [...twoFiles("ana_1"), small("zed_2", "Zed")], tz: "UTC" });
     if (!opened.ok) throw new Error(opened.error);
     const id = (opened.value as OpenResult & { kind: "choose" }).chats[0]!.id;
+    await vi.waitFor(() => {
+      expect(posted.filter((m) => "event" in m && m.event === "title")).toHaveLength(2);
+    });
     const mark = posted.length;
     vi.useFakeTimers();
     vi.setSystemTime(0);
     const answer = await send({ type: "choose", chatId: id });
     expect(answer.ok).toBe(true);
     const events = posted.slice(mark).flatMap((m) => ("event" in m && m.event === "progress" ? [m.progress] : []));
-    expect(progress().length).toBeGreaterThanOrEqual(events.length);
     expect(events.filter((p) => p.stage === "files")).toEqual([
       { stage: "files", done: 1, total: 2 },
       { stage: "files", done: 2, total: 2 },
     ]);
-    expect(events.some((p) => p.stage === "messages")).toBe(true);
+    const counts = events.flatMap((p) => (p.stage === "messages" ? [p.done] : []));
+    expect(counts.length).toBeGreaterThanOrEqual(1);
+    expect(counts).toEqual([...counts].sort((a, b) => a - b)); // monotonic
+    expect(counts.at(-1)).toBeGreaterThan(0);
+    expect(events.filter((p) => p.stage === "analysing")).toHaveLength(1);
     expect(events.at(-1)).toEqual({ stage: "analysing" });
     const stages = events.map((p) => p.stage);
     expect(stages.lastIndexOf("messages")).toBeLessThan(stages.indexOf("analysing"));
@@ -168,6 +198,8 @@ describe("client", () => {
     const worker: WorkerLike = {
       postMessage: (m) => void sent.push(m),
       onmessage: null,
+      onerror: null,
+      onmessageerror: null,
       terminate: () => undefined,
     };
     const reply = (m: WorkerMessage): void => worker.onmessage!({ data: m } as MessageEvent<WorkerMessage>);
@@ -178,7 +210,7 @@ describe("client", () => {
     const { worker, sent, reply } = fakeWorker();
     const client = new NostosClient({ tz: "UTC", createWorker: () => worker });
     const settled: string[] = [];
-    const first = client.search(["a"], false).then(() => settled.push("first"));
+    void client.search(["a"], false).then(() => settled.push("first"));
     const second = client.search(["ab"], false).then((v) => settled.push(`second:${JSON.stringify(v)}`));
     expect(sent.map((r) => (r.type === "search" ? r.seq : 0))).toEqual([1, 2]);
 
@@ -187,7 +219,6 @@ describe("client", () => {
     await second;
     await Promise.resolve();
     expect(settled).toEqual(['second:{"empty":"two"}']);
-    void first;
   });
 
   it("stale search errors are dropped too, and the latest error rejects", async () => {
@@ -199,6 +230,39 @@ describe("client", () => {
     reply({ id: sent[0]!.id, ok: false, error: "old" });
     reply({ id: sent[1]!.id, ok: false, error: "new" });
     await expect(latest).rejects.toThrow("new");
+    expect(old).not.toHaveBeenCalled();
+  });
+
+  it("a worker crash rejects pending requests with the generic message", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { worker } = fakeWorker();
+    const client = new NostosClient({ tz: "UTC", createWorker: () => worker });
+    const opened = client.open([]);
+    const searching = client.search(["a"], false);
+    worker.onerror!(new Error("oom"));
+    await expect(opened).rejects.toThrow("Something went wrong reading these files.");
+    await expect(searching).rejects.toThrow("Something went wrong reading these files.");
+    expect(spy).toHaveBeenCalled();
+  });
+
+  it("onmessageerror rejects too", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { worker } = fakeWorker();
+    const client = new NostosClient({ tz: "UTC", createWorker: () => worker });
+    const opened = client.open([]);
+    worker.onmessageerror!({});
+    await expect(opened).rejects.toThrow("Something went wrong reading these files.");
+  });
+
+  it("a superseded open never settles", async () => {
+    const { worker, sent, reply } = fakeWorker();
+    const client = new NostosClient({ tz: "UTC", createWorker: () => worker });
+    const old = vi.fn();
+    void client.open([]).then(old, old);
+    const latest = client.open([]);
+    reply({ id: sent[0]!.id, ok: false, error: "superseded", superseded: true });
+    reply({ id: sent[1]!.id, ok: true, value: { kind: "choose", chats: [] } });
+    await expect(latest).resolves.toEqual({ kind: "choose", chats: [] });
     expect(old).not.toHaveBeenCalled();
   });
 

@@ -1,20 +1,23 @@
 /** The page's side of the worker: a promise per request. Does no parsing or analysis. */
 import type { DashboardData } from "../analysis/dashboard";
 import type { Platform } from "../model";
-import type {
-  OpenResult,
-  Progress,
-  Request,
-  ResponseValue,
-  SearchResult,
-  Summary,
-  WorkerMessage,
+import {
+  GENERIC_ERROR,
+  type OpenResult,
+  type Progress,
+  type Request,
+  type ResponseValue,
+  type SearchResult,
+  type Summary,
+  type WorkerMessage,
 } from "./protocol";
 
 /** The slice of `Worker` the client uses; tests supply a fake. */
 export interface WorkerLike {
   postMessage(message: Request): void;
   onmessage: ((e: MessageEvent<WorkerMessage>) => void) | null;
+  onerror: ((e: unknown) => void) | null;
+  onmessageerror: ((e: unknown) => void) | null;
   terminate(): void;
 }
 
@@ -46,6 +49,8 @@ export class NostosClient {
     this.tz = options.tz ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
     this.worker = (options.createWorker ?? defaultWorker)();
     this.worker.onmessage = (e) => this.receive(e.data);
+    this.worker.onerror = (e) => this.crashed(e);
+    this.worker.onmessageerror = (e) => this.crashed(e);
   }
 
   onTitles(cb: (id: string, title: string, participants: string[]) => void): void {
@@ -60,6 +65,7 @@ export class NostosClient {
     return this.call({ type: "open", files, tz: this.tz }) as Promise<OpenResult>;
   }
 
+  /** Never settles if a newer `open` or `choose` supersedes it (the newer promise is the one to use). */
   choose(chatId: string, platform?: Platform): Promise<Summary> {
     return this.call({ type: "choose", chatId, ...(platform ? { platform } : {}) }) as Promise<Summary>;
   }
@@ -99,6 +105,14 @@ export class NostosClient {
     });
   }
 
+  /** The worker failed to load or died: nothing pending will ever be answered. */
+  private crashed(e: unknown): void {
+    console.error(e);
+    const waiting = [...this.pending.values()];
+    this.pending.clear();
+    for (const entry of waiting) entry.reject(new Error(GENERIC_ERROR));
+  }
+
   private receive(message: WorkerMessage): void {
     if ("event" in message) {
       if (message.event === "progress") this.progressCb(message.progress);
@@ -109,6 +123,7 @@ export class NostosClient {
     if (!entry) return;
     this.pending.delete(message.id);
     if (entry.seq !== undefined && entry.seq !== this.searchSeq) return; // stale: dropped
+    if (!message.ok && message.superseded) return; // a newer open/choose replaced it: dropped
     if (message.ok) entry.resolve(message.value);
     else entry.reject(new Error(message.error));
   }
