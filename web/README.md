@@ -1,6 +1,34 @@
 # Nostos web app
 
-## Test fixtures
+The browser version of Nostos: drop chat exports on the page and get the dashboard and
+keyword search. All parsing and analysis run in a Web Worker on your device, and the
+page's Content-Security-Policy (`connect-src 'none'`) means nothing can be sent anywhere.
+How the code is layered is described in [../docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).
+
+## Develop
+
+Needs Node 24. From this folder:
+
+    npm install
+    npm run dev          # dev server
+    npm run build        # type-check, then build to dist/ (adds the CSP meta tag)
+    npm run lint
+    npm run typecheck
+    npm test             # Vitest unit and agreement tests
+    npm run e2e          # Playwright against the built site (vite preview)
+    npm run fixtures     # build the zip fixtures by hand
+
+Run `npm run build` before `npm run e2e`, which serves `dist/`. Install the browser once
+with `npx playwright install --with-deps chromium`. The Playwright version is pinned in
+`package.json`.
+
+Playwright's global setup builds the zip fixtures into `test/generated/` (git-ignored). If
+the repository's venv exists (`../.venv/bin/python`, or `../.venv/Scripts/python.exe` on
+Windows) it also generates a 300,000-message chat in `test/generated/large` for
+`e2e/large.spec.ts`. Without the venv that spec is skipped. CI runs lint, typecheck, test,
+build and e2e (see `../.github/workflows/ci.yml`).
+
+## Test data
 
 `test/fixtures/` holds small exports in each supported format. `test/fixtures/sample`
 is a synthetic Messenger export, regenerated from the repository root with:
@@ -13,7 +41,22 @@ senders):
     .venv/bin/python benchmarks/generate_sample.py web/test/fixtures/sample10 --messages 3000 --participants 10 --seed 1
 
 `test/expected/*.json` holds the Python package's numbers for each fixture (dashboard
-and search KPIs and chart tables, in Europe/Athens). The TypeScript port must match
-them. Regenerate from the repository root (on Windows use `.venv\Scripts\python.exe`):
+and search KPIs and chart tables, in Europe/Athens). The agreement tests compare the
+TypeScript output to them within 1e-9. Regenerate only when a Python fixture or the
+Python analysis changes, from the repository root with the repo venv (on Windows use
+`.venv\Scripts\python.exe`):
 
     .venv/bin/python web/scripts/expected.py
+
+## Deploy
+
+Cloudflare Pages: root directory `web`, build command `npm run build`, output directory
+`dist`. `public/_headers` sets the same Content-Security-Policy and `Referrer-Policy:
+no-referrer` as HTTP headers; the build also embeds the policy as a meta tag.
+
+## Design
+
+The reference is the "Design language" section of
+[../docs/superpowers/specs/2026-12-07-web-app-design.md](../docs/superpowers/specs/2026-12-07-web-app-design.md).
+Change colours only in `src/ui/tokens.ts` (interface) and `src/charts/theme.ts` (charts).
+`test/design.test.tsx` checks their contrast. The accent never appears inside a chart.

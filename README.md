@@ -17,8 +17,22 @@ It runs entirely on your computer. Your messages are never uploaded anywhere.
 **Supported today:** Facebook Messenger and Instagram (JSON exports) and WhatsApp
 ("Export chat" text files, from Android or iPhone).
 
+## Web app
+
+Nostos also runs as a web app, where new features now land. Drop your chat exports
+on the page and get the same dashboard and keyword search, in the browser, on a
+computer or a phone. Everything is read and analysed on your device; nothing is
+uploaded.
+
+```bash
+cd web && npm install && npm run dev
+```
+
+See [web/README.md](web/README.md) for tests and deployment.
+
 ## Quick start
 
+The command-line version is still maintained, but new features land in the web app.
 Requires Python 3.10 or newer.
 
 macOS / Linux:
@@ -240,7 +254,6 @@ creates realistic fake chats of any size for testing.
 
 - Messenger's separate export of end-to-end encrypted chats
 - Media, call and system messages in WhatsApp exports from phones not set to English
-- A web app
 
 ## License
 
