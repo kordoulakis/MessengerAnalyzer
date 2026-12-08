@@ -101,14 +101,24 @@ h1, h2 { margin: 0; }
 
 /* The Python dashboard's card grid. */
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-4); }
-.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 14px var(--space-4); min-width: 0; }
+.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-tile); padding: 14px var(--space-4); min-width: 0; }
 .kpi-label { color: var(--text-2); }
-.kpi-value { overflow-wrap: anywhere; }
-.kpi-note { color: var(--muted); }
+.kpi-value { overflow-wrap: anywhere; font-weight: var(--number-weight); }
+.kpi-note { color: var(--text-2); }
+.kpi:nth-child(5n+1) { background: var(--tile-1-bg); }
+.kpi:nth-child(5n+1) .kpi-value { color: var(--tile-1-fg); }
+.kpi:nth-child(5n+2) { background: var(--tile-2-bg); }
+.kpi:nth-child(5n+2) .kpi-value { color: var(--tile-2-fg); }
+.kpi:nth-child(5n+3) { background: var(--tile-3-bg); }
+.kpi:nth-child(5n+3) .kpi-value { color: var(--tile-3-fg); }
+.kpi:nth-child(5n+4) { background: var(--tile-4-bg); }
+.kpi:nth-child(5n+4) .kpi-value { color: var(--tile-4-fg); }
+.kpi:nth-child(5n+5) { background: var(--tile-5-bg); }
+.kpi:nth-child(5n+5) .kpi-value { color: var(--tile-5-fg); }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: var(--space-4); }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--space-4) var(--space-4) var(--space-1); min-width: 0; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--space-4) var(--space-4) var(--space-1); min-width: 0; box-shadow: var(--card-shadow); }
 .card.wide { grid-column: 1 / -1; }
-.card h2 { font-size: 16px; line-height: 1.4; font-weight: 600; }
+.card h2 { font-size: 16px; line-height: 1.4; font-weight: var(--title-weight); }
 .card .sub { color: var(--text-2); font-size: 13px; line-height: 1.4; margin: 2px 0 var(--space-2); }
 .plot { width: 100%; }
 .card details { border-top: 1px solid var(--grid); margin-top: var(--space-1); }
