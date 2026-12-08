@@ -137,6 +137,24 @@ describe("dropped files", () => {
     expect(conversation.messages).toHaveLength(3);
   });
 
+  it("iPhone WhatsApp zip takes its title from the zip's name", async () => {
+    const file = new File([await openAsBlob(join(GENERATED, "iphone.zip"))], "WhatsApp Chat - Ana.zip");
+    const opened = await openInput([file]);
+    expect(opened.kind).toBe("single");
+    if (opened.kind !== "single") return;
+    expect(opened.chat.name).toBe("Ana");
+    expect((await chatTitle(opened.chat)).title).toBe("Ana");
+    expect((await loadConversation(opened.chat, "UTC")).title).toBe("Ana");
+  });
+
+  it("a loose _chat.txt gets Python's default title", async () => {
+    const opened = await openInput([loose("_chat.txt", WHATSAPP)]);
+    expect(opened.kind).toBe("single");
+    if (opened.kind !== "single") return;
+    expect(opened.chat.name).toBe("WhatsApp chat");
+    expect((await loadConversation(opened.chat, "UTC")).title).toBe("WhatsApp chat");
+  });
+
   it("HTML export is explained", async () => {
     const files = [loose("inbox/ana_1/message_1.html", "<html></html>")];
     await expect(openInput(files)).rejects.toThrow(LoaderError);

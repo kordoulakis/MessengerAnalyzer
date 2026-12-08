@@ -4,6 +4,8 @@ import type { NamedText } from "../loaders/messenger";
 export interface InputFile {
   /** Forward slashes, e.g. "a/b/c.json". */
   path: string;
+  /** The zip it came from, without ".zip" (only for zip entries). Not part of `path`. */
+  container?: string;
   size: number;
   /** All the bytes. Decompresses a zip entry; call only for files we need. */
   read(): Promise<Uint8Array>;

@@ -58,6 +58,9 @@ function sectionOf(folder: string): Section {
 const conversationName = (folder: string): string =>
   fileName(folder).replace(/_\d+$/, "") || "Conversation";
 
+const chatFileTitle = (file: InputFile): string =>
+  whatsAppTitle(fileName(file.path), fileName(folderOf(file.path)), file.container);
+
 async function isWhatsAppChat(file: InputFile): Promise<boolean> {
   const bytes = file.head ? await file.head(SNIFF_BYTES) : await file.read();
   return looksLikeWhatsApp(new TextDecoder().decode(bytes.subarray(0, SNIFF_BYTES)));
@@ -90,7 +93,7 @@ export async function openInput(files: File[], options: OpenOptions = {}): Promi
     } else if (/\.txt$/i.test(name) && (await isWhatsAppChat(file))) {
       whatsapp.push({
         id: file.path,
-        name: whatsAppTitle(name, fileName(folderOf(file.path))),
+        name: chatFileTitle(file),
         section: "other",
         files: [file],
         platformHint: "whatsapp",
@@ -161,7 +164,7 @@ export async function loadConversation(
     onProgress({ stage: "files", done: 0, total: 1 });
     const text = decodeUtf8(await file.read(), fileName(file.path));
     onProgress({ stage: "files", done: 1, total: 1 });
-    const conversation = parseWhatsApp(text, tz, whatsAppTitle(fileName(file.path), fileName(folderOf(file.path))));
+    const conversation = parseWhatsApp(text, tz, chatFileTitle(file));
     onProgress({ stage: "messages", done: conversation.messages.length });
     return conversation;
   }

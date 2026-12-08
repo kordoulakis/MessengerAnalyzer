@@ -151,8 +151,19 @@ describe("whatsapp loader", () => {
     ["_chat.txt", "ana", "ana"],
     ["my chat.txt", "ana", "my chat"],
     ["whatsapp-iphone.txt", undefined, "whatsapp-iphone"],
+    ["_chat.txt", undefined, "WhatsApp chat"], // loose, no folder: parse_chat's default
   ])("file and folder layouts: %s in %s", (file, folder, title) => {
     expect(whatsAppTitle(file, folder)).toBe(title);
+  });
+
+  it.each([
+    ["_chat.txt", "", "WhatsApp Chat - Ana", "Ana"], // iPhone zip, entry at the root
+    ["_chat.txt", "", "ana", "ana"],
+    ["_chat.txt", "WhatsApp Chat - Bob", "WhatsApp Chat - Ana", "Bob"], // the folder wins
+    ["_chat.txt", "bob", "WhatsApp Chat - Ana", "bob"],
+    ["my chat.txt", "", "WhatsApp Chat - Ana", "Ana"], // as Python does for that folder name
+  ])("zip name as a fallback: %s in %j inside %s", (file, folder, container, title) => {
+    expect(whatsAppTitle(file, folder, container)).toBe(title);
   });
 
   it("byte order mark and windows line endings", () => {

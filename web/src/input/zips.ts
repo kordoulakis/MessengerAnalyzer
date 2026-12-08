@@ -26,6 +26,7 @@ async function guarded<T>(entry: FileEntry, zipName: string, run: () => Promise<
 function fromEntry(entry: FileEntry, zipName: string): InputFile {
   return {
     path: normalizePath(entry.filename),
+    container: zipName.replace(/\.zip$/i, ""),
     size: entry.uncompressedSize,
     read: () => guarded(entry, zipName, () => entry.getData(new Uint8ArrayWriter())),
     head: (bytes) =>

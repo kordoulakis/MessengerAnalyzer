@@ -139,15 +139,24 @@ export function looksLikeWhatsApp(head: string): boolean {
   return lines.some((line) => matchHeader(line) !== null);
 }
 
-/** The title of a chat from its file name (with extension) and, optionally, its folder's name. */
-export function whatsAppTitle(fileName: string, folderName = ""): string {
+/** Python's `parse_chat` title when nothing names the chat. */
+export const DEFAULT_WHATSAPP_TITLE = "WhatsApp chat";
+
+/**
+ * The title of a chat from its file name (with extension) and, optionally, its
+ * folder's name. A `_chat.txt` at the root of a zip has no folder: the zip's
+ * name (without `.zip`) stands in for it, as if the zip had been unzipped.
+ */
+export function whatsAppTitle(fileName: string, folderName = "", containerName = ""): string {
   const dot = fileName.lastIndexOf(".");
   const stem = dot > 0 ? fileName.slice(0, dot) : fileName;
-  for (const name of [stem, folderName]) {
+  const parent = folderName || containerName;
+  for (const name of [stem, parent]) {
     const match = TITLE.exec(name);
     if (match) return match[1]!.trim();
   }
-  return stem === "_chat" ? folderName : stem;
+  if (stem !== "_chat") return stem;
+  return parent || DEFAULT_WHATSAPP_TITLE;
 }
 
 /** Decode a chat file as UTF-8, dropping a byte order mark. */
