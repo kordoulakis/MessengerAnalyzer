@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { dashboardData, searchData, type ChartData } from "../src/analysis/dashboard";
+import type { Conversation, Message } from "../src/model";
 import { figureFor } from "../src/charts/figures";
 import { baseLayout, DARK, LIGHT } from "../src/charts/theme";
 import { loadConversation, openInput } from "../src/input/collect";
@@ -138,5 +139,63 @@ describe("figureFor", () => {
       bySender: true,
     };
     expect(traces(figureFor(c, LIGHT))[0]?.y).toEqual([1, null, 3]);
+  });
+});
+
+describe("chat text in figures", () => {
+  // Names come from the export (WhatsApp push names, Instagram display names): Plotly reads
+  // tags in them as markup and substitutes `%{…}` in hovertemplates.
+  const EVIL = '<a href="https://x">Ana</a> %{y}';
+  const ESCAPED = '&lt;a href="https://x"&gt;Ana&lt;/a&gt; %&#x7b;y}';
+  const WORD = "<b>bold</b>";
+
+  function conversation(): Conversation {
+    const messages: Message[] = [];
+    for (let month = 0; month < 6; month++) {
+      for (let i = 0; i < 10; i++) {
+        const ts = Date.UTC(2020, month, 1 + i, 12, i);
+        messages.push({ ts, sender: EVIL, text: `${WORD} hello ${i}`, kind: "text" });
+        messages.push({ ts: ts + 60_000 * (i + 1), sender: "Ben", text: "hi there", kind: "text" });
+      }
+    }
+    return { title: "t", platform: "whatsapp", participants: [EVIL, "Ben"], messages };
+  }
+
+  function strings(value: unknown, out: string[] = []): string[] {
+    if (typeof value === "string") out.push(value);
+    else if (Array.isArray(value)) for (const v of value) strings(v, out);
+    else if (typeof value === "object" && value !== null) for (const v of Object.values(value)) strings(v, out);
+    return out;
+  }
+
+  it("escapes names, words and keywords before they reach Plotly", () => {
+    const conv = conversation();
+    const found = searchData(conv, ["<b>bold</b>", "hello"], TZ);
+    if ("empty" in found) throw new Error(found.empty);
+    const all = [...dashboardData(conv, TZ).charts, ...found.charts];
+    const seen = new Set<string>();
+    for (const c of all) {
+      for (const theme of [LIGHT, DARK]) {
+        const fig = figureFor(c, theme);
+        for (const s of strings([fig.data, fig.layout])) {
+          expect(s, `${c.id}: ${s}`).not.toMatch(/<(?!br>|extra>|\/extra>)/);
+          expect(s, `${c.id}: ${s}`).not.toContain("&gt; %{y}");
+          expect(s, `${c.id}: ${s}`).not.toContain("Ana</a>");
+          if (s.includes("Ana")) {
+            expect(s, c.id).toContain(ESCAPED);
+            seen.add(c.id);
+          }
+        }
+      }
+    }
+    // The name shows up (escaped) in every chart that names people.
+    for (const id of ["monthly", "share", "participants", "response-times", "words", "keywords"]) expect(seen).toContain(id);
+    const keywords = traces(figureFor(find(all, "keywords"), LIGHT))[0] as Trace;
+    expect(keywords.y).toContain("&lt;b&gt;bold&lt;/b&gt;");
+  });
+
+  it("plain names are unchanged", () => {
+    const monthly = find(sample.dash, "monthly");
+    expect(traces(figureFor(monthly, LIGHT)).map((t) => t.name)).toEqual(monthly.series);
   });
 });

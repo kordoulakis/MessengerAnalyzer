@@ -33,9 +33,19 @@ function merge(base: Obj, over: Obj): Obj {
   return out;
 }
 
+/**
+ * Chat text (names, words, keywords) as Plotly text. Plotly reads tags in labels, names
+ * and hover text as markup (`<a href>` becomes a link) and substitutes `%{…}` in
+ * hovertemplates, so `&`, `<`, `>` and `{` go in as entities, which it decodes for display.
+ */
+export function plotlyText(text: string): string {
+  return text.replace(/[&<>{]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "{": "&#x7b;" })[ch] as string);
+}
+
 const column = (c: ChartData, i: number): Cell[] => c.table.rows.map((r) => r[i] ?? null);
 const numbers = (c: ChartData, i: number): Num[] => column(c, i).map((v) => (typeof v === "number" ? v : null));
-const labels = (c: ChartData): string[] => column(c, 0).map(String);
+/** The first column (dates, names, words or keywords), ready for Plotly. */
+const labels = (c: ChartData): string[] => column(c, 0).map((v) => plotlyText(String(v)));
 /** Column of a sender, found by name: pivoted tables order columns by first appearance, not by colour. */
 const senderColumn = (c: ChartData, name: string): number => c.table.columns.indexOf(name);
 
@@ -75,6 +85,7 @@ function rangeSelector(theme: Theme): Obj {
 }
 
 interface End {
+  /** Already escaped for Plotly. */
   name: string;
   x: string;
   y: number;
@@ -105,11 +116,12 @@ function lines(c: ChartData, theme: Theme, hover: string): { data: object[]; ext
   const ends: End[] = [];
   const all: number[] = [];
   const data = c.series.map((name) => {
+    const label = plotlyText(name);
     const y = numbers(c, senderColumn(c, name));
     for (const v of y) if (v !== null) all.push(v);
     for (let i = y.length - 1; i >= 0; i--) {
       if (y[i] !== null) {
-        ends.push({ name, x: x[i] as string, y: y[i] as number });
+        ends.push({ name: label, x: x[i] as string, y: y[i] as number });
         break;
       }
     }
@@ -117,11 +129,11 @@ function lines(c: ChartData, theme: Theme, hover: string): { data: object[]; ext
       type: "scatter",
       x,
       y,
-      name,
+      name: label,
       mode: "lines",
       connectgaps: false,
       line: { color: colorOf(theme, c, name), width: 2 },
-      hovertemplate: `${hover}<extra>${name}</extra>`,
+      hovertemplate: `${hover}<extra>${label}</extra>`,
     };
   });
   const span = all.length ? Math.max(...all) - Math.min(...all) : 0;
@@ -157,18 +169,18 @@ function rankedBars(theme: Theme, y: string[], x: number[], hover: string, text:
   };
 }
 
-/** Stacked monthly bars, one trace per participant, in conversation order. */
+/** Stacked monthly bars, one trace per participant, in conversation order. `hover` gets the escaped name. */
 function monthlyBars(c: ChartData, theme: Theme, hover: (name: string) => string): object[] {
   const x = labels(c);
   return c.series.map((name) => ({
     type: "bar",
     x,
     y: numbers(c, senderColumn(c, name)),
-    name,
+    name: plotlyText(name),
     marker: { color: colorOf(theme, c, name), line: { color: theme.surface, width: 1 } },
     xperiod: "M1",
     xperiodalignment: "middle",
-    hovertemplate: hover(name),
+    hovertemplate: hover(plotlyText(name)),
   }));
 }
 
@@ -295,9 +307,9 @@ function responseTimes(c: ChartData, theme: Theme): Figure {
       type: "bar",
       x,
       y: numbers(c, senderColumn(c, name)).map((v) => (v === null ? null : v * 100)),
-      name,
+      name: plotlyText(name),
       marker: { color: colorOf(theme, c, name) },
-      hovertemplate: `%{y:.1f}% of ${name}'s replies<extra>%{x}</extra>`,
+      hovertemplate: `%{y:.1f}% of ${plotlyText(name)}'s replies<extra>%{x}</extra>`,
     }));
   }
   const layout = layoutOf(theme, 360, {
@@ -358,10 +370,10 @@ function keywords(c: ChartData, theme: Theme): Figure {
       type: "bar",
       y: all.filter((_, i) => keep[i]),
       x: col.filter((v) => v !== null),
-      name,
+      name: plotlyText(name),
       orientation: "h",
       marker: { color: colorOf(theme, c, name), line: { color: theme.surface, width: 1 } },
-      hovertemplate: `%{y}: %{x:,} times<extra>${name}</extra>`,
+      hovertemplate: `%{y}: %{x:,} times<extra>${plotlyText(name)}</extra>`,
     };
   });
   const height = Math.max(220, 40 * all.length + 100);
