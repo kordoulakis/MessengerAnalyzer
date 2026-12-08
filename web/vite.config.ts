@@ -19,4 +19,8 @@ function cspMeta(): Plugin {
   };
 }
 
-export default defineConfig({ plugins: [react(), cspMeta()] });
+export default defineConfig({
+  plugins: [react(), cspMeta()],
+  // Plotly's `has-hover` dependency reads `global.matchMedia`; browsers have no `global`.
+  define: { global: "globalThis" },
+});

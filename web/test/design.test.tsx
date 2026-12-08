@@ -106,7 +106,11 @@ describe("tokens", () => {
 describe("theme", () => {
   it("toggle cycles and sets data-theme", () => {
     mockMatchMedia(false);
-    render(<ThemeToggle />);
+    function Host() {
+      const { choice, cycle } = useTheme();
+      return <ThemeToggle choice={choice} onCycle={cycle} />;
+    }
+    render(<Host />);
     const btn = screen.getByRole("button");
     expect(btn.textContent).toBe("Theme: Auto");
     fireEvent.click(btn);

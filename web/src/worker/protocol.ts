@@ -22,7 +22,8 @@ export interface ChatListItem {
   section: ChatRef["section"];
 }
 
-export type OpenResult = { kind: "single"; summary: Summary } | { kind: "choose"; chats: ChatListItem[] };
+/** `chatId` of a single chat is what `choose` needs to re-read it as the other platform. */
+export type OpenResult = { kind: "single"; chatId: string; summary: Summary } | { kind: "choose"; chats: ChatListItem[] };
 export type SearchResult = DashboardData | { empty: string };
 
 export type Request =

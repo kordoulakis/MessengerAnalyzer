@@ -2,6 +2,7 @@ import "@fontsource-variable/ibm-plex-sans/wght.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./ui/base.css";
+import { App } from "./ui/App";
 import { tokensCss } from "./ui/tokens";
 
 const style = document.createElement("style");
@@ -10,6 +11,6 @@ document.head.append(style);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <h1 className="t-wordmark">Nostos</h1>
+    <App />
   </StrictMode>,
 );

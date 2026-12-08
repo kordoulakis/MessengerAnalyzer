@@ -126,7 +126,7 @@ export function createHandler(): (request: Request, post: Post) => Promise<void>
         if (token !== epoch) throw new Superseded();
         if (opened.kind === "single") {
           chats = new Map([[opened.chat.id, opened.chat]]);
-          return { kind: "single", summary: await load(opened.chat, undefined, post, token) } satisfies OpenResult;
+          return { kind: "single", chatId: opened.chat.id, summary: await load(opened.chat, undefined, post, token) } satisfies OpenResult;
         }
         chats = new Map(opened.chats.map((c) => [c.id, c]));
         void titles(opened.chats, mine, post);
