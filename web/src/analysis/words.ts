@@ -48,13 +48,18 @@ function lastChar(s: string): string {
 }
 
 /**
- * One keyword with Rust's `\b` on both sides. `\b` is a word/non-word transition, so an
- * edge that is a word char needs a non-word neighbour and an edge that is not needs a
- * word-char neighbour ("c++" matches in "c++ x" only when a word char follows the "+").
+ * One keyword as a whole token. An edge that is a word char needs a non-word neighbour
+ * (or the end of the text), exactly like Rust's `\b` in the Python package. An edge
+ * that is not a word char needs nothing, so "c++" matches in "I like c++ a lot" and
+ * "#tag" in "a #tag here", but "c++" not in "abc++".
+ *
+ * Deliberate web-only divergence, decided by the user: Python's `\b` would need a
+ * word-char neighbour next to a non-word edge, so "c++" there only matches "c++x".
+ * Keywords that start and end with word chars behave exactly as in Python.
  */
 function boundedAlternative(keyword: string): string {
-  const lead = isWordChar(firstChar(keyword)) ? `(?<!${WORD_CHAR})` : `(?<=${WORD_CHAR})`;
-  const trail = isWordChar(lastChar(keyword)) ? `(?!${WORD_CHAR})` : `(?=${WORD_CHAR})`;
+  const lead = isWordChar(firstChar(keyword)) ? `(?<!${WORD_CHAR})` : "";
+  const trail = isWordChar(lastChar(keyword)) ? `(?!${WORD_CHAR})` : "";
   return `${lead}${escapeRegex(keyword)}${trail}`;
 }
 

@@ -251,6 +251,19 @@ describe("content", () => {
   it("topWords", () => {
     expect(topWords(M, 2).map((r) => [r.word, r.count])).toEqual([["hello", 3], ["a", 1]]);
   });
+
+  // Deliberate web-only divergence, decided by the user: Python counts a lone U+FE0F
+  // (left over from "❤️") or a ZWJ as a word, which shows as a blank bar label.
+  it("topWords drops invisible words (marks and format characters only)", () => {
+    const text = (t: string): Message => ({ ts: 0, sender: "A", text: t, kind: "text" });
+    const msgs = [text("I ❤️ you ❤️ ❤️"), text("a\u200d b x\u0301 \u0301\u0301 you")];
+    expect(topWords(msgs, 3).map((r) => [r.word, r.count])).toEqual([["you", 2], ["a\u200d", 1], ["b", 1]]);
+    expect(topWords(msgs, 10).map((r) => r.word)).not.toContain("\ufe0f");
+    expect(topWords(msgs, 10).map((r) => r.word)).not.toContain("\u0301\u0301");
+    expect(topWords(msgs, 10).map((r) => r.word)).toContain("x\u0301");
+    // Other word statistics still count them, as Python does.
+    expect(averageWords([text("I ❤️ you")])).toBe(3);
+  });
 });
 
 describe("formatDuration", () => {

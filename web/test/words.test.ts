@@ -48,8 +48,7 @@ describe("filterKeywords", () => {
 
   it("treats regex characters literally and never throws", () => {
     const hit = (text: string, kw: string) => filterKeywords([msg("A", text)], [kw]).length === 1;
-    // Python's `\b` after "+" needs a word char next, so "c++ a" is not a hit there either.
-    expect(hit("I like c++ a lot", "c++")).toBe(false);
+    expect(hit("I like c++ a lot", "c++")).toBe(true);
     expect(hit("c++x and c++", "c++")).toBe(true);
     expect(() => keywordPattern(["?"])).not.toThrow();
     expect(() => keywordPattern(["("])).not.toThrow();
@@ -59,6 +58,29 @@ describe("filterKeywords", () => {
     for (const kw of ["\\", "[", "]", "{", "}", "|", "^", "$", "*", "/", "-", "\ud800", " , , x"]) {
       expect(() => filterKeywords(M, [kw])).not.toThrow();
     }
+  });
+
+  // Deliberate web-only divergence, decided by the user: Python wraps every keyword in
+  // `\b`, so "c++" only matches when a word char follows the "+". Here an edge that is
+  // not a word char needs no boundary, so such keywords match as whole tokens.
+  it("matches keywords with non-word edges as whole tokens (web only)", () => {
+    const hit = (text: string, kw: string) => filterKeywords([msg("A", text)], [kw]).length === 1;
+    expect(hit("I like c++ a lot", "c++")).toBe(true);
+    expect(hit("c++.", "c++")).toBe(true);
+    expect(hit("c++", "c++")).toBe(true);
+    expect(hit("abc++", "c++")).toBe(false);
+    expect(hit("a #tag here", "#tag")).toBe(true);
+    expect(hit("#tag", "#tag")).toBe(true);
+    expect(hit("a #tags here", "#tag")).toBe(false);
+    expect(hit("what? yes", "?")).toBe(true);
+    expect(hit("say (hi) now", "(hi)")).toBe(true);
+    expect(hit("I ❤️ you", "❤️")).toBe(true);
+    expect(hit("love😂", "😂")).toBe(true);
+    expect(keywordMentions([msg("A", "c++ and c++, not abc++")], ["c++"], ["A"])[0]!.mentions).toBe(2);
+    // Word-char edges are unchanged: still whole words.
+    expect(hit("cafés", "café")).toBe(false);
+    expect(hit("c+++d", "c++d")).toBe(false);
+    expect(hit("c++d", "c++d")).toBe(true);
   });
 
   it("throws RangeError for blank keywords", () => {
@@ -494,9 +516,65 @@ const WORDS_SENSITIVE: [string, number][] = [
   ["\ufe0f", 1]
 ];
 
+/** Python's `str.strip()` for the keywords above (only spaces, tabs and newlines occur). */
+const strip = (s: string): string => s.replace(/^[ \t\n]+|[ \t\n]+$/g, "");
+
+const isWordCharacter = (c: string): boolean => new RegExp(`^${WORD_CHAR}$`, "u").test(c);
+
+/**
+ * Deliberate web-only divergence, decided by the user: a keyword whose first or last
+ * character is not a word char matches as a whole token (no `\b` needed on that side),
+ * where Python's `\b` would need a word char next to it. For those keywords the
+ * expected counts come from this plain reference count, not from Python.
+ */
+function hasNonWordEdge(keyword: string): boolean {
+  const chars = [...strip(keyword)];
+  return !isWordCharacter(chars[0]!) || !isWordCharacter(chars.at(-1)!);
+}
+
+function wholeTokenCount(text: string, keyword: string, caseSensitive: boolean): number {
+  const kw = strip(keyword);
+  const t = caseSensitive ? text : text.toLowerCase();
+  const k = caseSensitive ? kw : kw.toLowerCase();
+  const chars = [...k];
+  const needBefore = isWordCharacter(chars[0]!);
+  const needAfter = isWordCharacter(chars.at(-1)!);
+  let n = 0;
+  let at = 0;
+  for (;;) {
+    const i = t.indexOf(k, at);
+    if (i < 0) return n;
+    const before = [...t.slice(0, i)].at(-1);
+    const after = [...t.slice(i + k.length)][0];
+    const ok =
+      (!needBefore || before === undefined || !isWordCharacter(before)) &&
+      (!needAfter || after === undefined || !isWordCharacter(after));
+    if (ok) {
+      n++;
+      at = i + k.length;
+    } else {
+      at = i + 1;
+    }
+  }
+}
+
 describe("agreement with Python (Polars / Rust regex)", () => {
   it("covers every keyword", () => {
     expect(new Set(MENTIONS.map(([k]) => k.split("|")[0]))).toEqual(new Set(KEYWORDS));
+  });
+
+  it("diverges from Python only for keywords with a non-word edge", () => {
+    // Case-sensitive rows only: the reference count does no Unicode case folding.
+    const divergent = new Set(
+      MENTIONS.filter(([key, counts]) => {
+        const sep = key.lastIndexOf("|");
+        const kw = key.slice(0, sep);
+        if (key.slice(sep + 1) !== "1") return false;
+        return TEXTS.map((t) => wholeTokenCount(t, kw, true)).join(",") !== counts;
+      }).map(([key]) => key.slice(0, key.lastIndexOf("|"))),
+    );
+    for (const kw of divergent) expect(hasNonWordEdge(kw), JSON.stringify(kw)).toBe(true);
+    expect(divergent.has("c++")).toBe(true);
   });
 
   for (const [key, counts] of MENTIONS) {
@@ -504,7 +582,9 @@ describe("agreement with Python (Polars / Rust regex)", () => {
     const kw = key.slice(0, sep);
     const cs = key.slice(sep + 1) === "1";
     it(`keyword ${JSON.stringify(kw)} caseSensitive=${cs}`, () => {
-      const expected = counts.split(",").map(Number);
+      const expected = hasNonWordEdge(kw)
+        ? TEXTS.map((t) => wholeTokenCount(t, kw, cs))
+        : counts.split(",").map(Number);
       const got = TEXTS.map((t) => {
         const r = keywordMentions([msg("A", t)], [kw], ["A"], cs);
         return r[0]?.mentions ?? 0;

@@ -115,11 +115,22 @@ function row(s: Stats | undefined): { text_messages: number; mean_words: number 
   return { text_messages: s?.count ?? 0, mean_words: mean(s) };
 }
 
-/** The `n` most frequent words (`top_words`). */
+/** A "word" with nothing visible in it: only combining marks and format characters. */
+const INVISIBLE = /^[\p{M}\p{Cf}]+$/u;
+
+/**
+ * The `n` most frequent words (`top_words`), without invisible ones.
+ *
+ * Deliberate web-only divergence, decided by the user: Python also lists words made
+ * only of marks or format characters (a lone U+FE0F left from "❤️", a ZWJ), which
+ * show as blank bar labels. Only this list drops them; word counts and averages don't.
+ */
 export function topWords(
   messages: Message[],
   n = 10,
   caseSensitive = false,
 ): { word: string; count: number }[] {
-  return wordFrequencies(messages, caseSensitive).slice(0, n);
+  return wordFrequencies(messages, caseSensitive)
+    .filter((w) => !INVISIBLE.test(w.word))
+    .slice(0, n);
 }

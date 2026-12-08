@@ -17,6 +17,8 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import polars as pl
+
 from nostos import analysis as an
 from nostos import loaders
 from nostos.charts import _kpis, _search_kpis
@@ -26,8 +28,8 @@ from nostos.charts.figures import (
     ChartOptions,
     ChartUnavailable,
     build,
-    keyword_breakdown,
     kept_senders,
+    keyword_breakdown,
 )
 from nostos.charts.theme import LIGHT
 from nostos.schema import Conversation
@@ -92,10 +94,26 @@ def dashboard(conv: Conversation, opts: ChartOptions) -> dict[str, Any]:
     charts: dict[str, Any] = {}
     for name in CHARTS:
         try:
-            charts[name] = chart_json(build(conv, name, per_chart.get(name, opts), LIGHT))
+            chart = build(conv, name, per_chart.get(name, opts), LIGHT)
         except ChartUnavailable:
             continue
+        if name == "top-words":
+            chart = visible_top_words(chart, conv, opts)
+        charts[name] = chart_json(chart)
     return {"kpis": kpis_json(_kpis(conv, opts)), "charts": charts}
+
+
+# Deliberate web-only divergence, decided by the user: the web app's top-words chart
+# leaves out "words" made only of combining marks or format characters (a lone U+FE0F
+# left from "❤️", a ZWJ), which Python lists as blank bar labels. The expected list is
+# still Python's: its full word counts, with the same filter, then the top N.
+INVISIBLE_WORD = r"^[\p{M}\p{Cf}]+$"
+
+
+def visible_top_words(chart: Chart, conv: Conversation, opts: ChartOptions) -> Chart:
+    counts = an.word_frequencies(conv.messages, case_sensitive=opts.case_sensitive)
+    data = counts.filter(~pl.col("word").str.contains(INVISIBLE_WORD)).head(opts.top)
+    return replace(chart, table=data, title=f"Top {data.height} words")
 
 
 def retitled(chart: Chart, title: str, subtitle: str) -> Chart:
