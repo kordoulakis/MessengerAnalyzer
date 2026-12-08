@@ -1,0 +1,101 @@
+/* Variables only: every colour lives in tokens.ts. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 400;
+}
+
+a {
+  color: var(--accent);
+}
+
+.t-wordmark {
+  font-size: 40px;
+  line-height: 1.1;
+  font-weight: 600;
+  background: linear-gradient(90deg, var(--accent-from), var(--accent-to));
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.t-title { font-size: 28px; line-height: 1.2; font-weight: 600; }
+.t-kpi { font-size: 26px; line-height: 1.25; font-weight: 600; }
+.t-card { font-size: 16px; line-height: 1.4; font-weight: 600; }
+.t-small { font-size: 13px; line-height: 1.4; }
+.t-note { font-size: 12px; line-height: 1.4; }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn {
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 500;
+  height: 40px;
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 150ms, border-color 150ms;
+}
+@media (pointer: coarse) {
+  .btn { height: 44px; }
+}
+.btn:disabled { cursor: default; opacity: 0.6; }
+.btn-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: var(--radius-control);
+}
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+.btn-secondary {
+  background: var(--surface);
+  color: var(--text-2);
+  border-color: var(--border);
+  border-radius: var(--radius-pill);
+}
+.btn-secondary:hover:not(:disabled) { border-color: var(--axis); }
+
+.progress-label { color: var(--text-2); margin-bottom: var(--space-1); }
+.progress-track {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--grid);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+}
+.progress-track.indeterminate .progress-fill {
+  width: 40%;
+  animation: progress-slide 1.2s ease-in-out infinite;
+}
+@keyframes progress-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+  .progress-track.indeterminate .progress-fill { width: 100%; }
+}
