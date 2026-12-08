@@ -315,7 +315,7 @@ function responseTimes(c: ChartData, theme: Theme): Figure {
   const layout = layoutOf(theme, 360, {
     barmode: "group",
     barcornerradius: 4,
-    xaxis: { type: "category", categoryorder: "array", categoryarray: BUCKETS.map(([, label]) => label) },
+    xaxis: { type: "category", categoryorder: "array", categoryarray: BUCKETS.map(([, label]) => plotlyText(label)) },
     yaxis: { ticksuffix: "%", tickformat: "d" },
   });
   return { data, layout, height: 360 };

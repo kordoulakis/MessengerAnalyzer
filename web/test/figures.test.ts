@@ -89,6 +89,14 @@ describe("figureFor", () => {
     expect(xaxis.rangeselector.buttons.map((b) => b.label)).toEqual(["3m", "1y", "All"]);
   });
 
+  it("response-time bars use the axis's own category labels", () => {
+    for (const set of [sample.dash, sample10.dash]) {
+      const fig = figureFor(find(set, "response-times"), LIGHT);
+      const order = (fig.layout as { xaxis: { categoryarray: string[] } }).xaxis.categoryarray;
+      for (const t of traces(fig)) for (const x of t.x ?? []) expect(order).toContain(x);
+    }
+  });
+
   it("rhythm heatmap rows are Monday..Sunday and columns 00..23", () => {
     const t = traces(figureFor(find(sample.dash, "rhythm"), LIGHT))[0] as Trace;
     expect(t.y).toEqual(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]);
