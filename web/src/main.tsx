@@ -3,12 +3,9 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./ui/base.css";
 import { App } from "./ui/App";
-import { DEFAULT_THEME_ID, themeById } from "./themes";
-import { themeCss } from "./themes/css";
+import { applyAppearance, loadAppearance } from "./ui/appearance";
 
-const style = document.createElement("style");
-style.textContent = themeCss(themeById(DEFAULT_THEME_ID));
-document.head.append(style);
+applyAppearance(loadAppearance());
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

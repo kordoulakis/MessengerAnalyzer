@@ -7,9 +7,10 @@ import { Dashboard } from "./Dashboard";
 import { ErrorView } from "./ErrorView";
 import { Loading } from "./Loading";
 import { Start } from "./Start";
+import { ThemePicker } from "./ThemePicker";
 import { ThemeToggle } from "./ThemeToggle";
 import { initial, reducer, type Action } from "./state";
-import { useTheme } from "./theme";
+import { useAppearance } from "./appearance";
 import "./styles.css";
 
 const DEBOUNCE_MS = 200;
@@ -22,7 +23,7 @@ const keywordsOf = (query: string): string[] =>
 
 export function App() {
   const [state, dispatch] = useReducer(reducer, initial);
-  const { choice, resolved, cycle } = useTheme();
+  const { appearance, look, cycleMode, setTheme } = useAppearance();
   const clientRef = useRef<NostosClient | null>(null);
   /** Numbers every open/choose; only the newest one's settlement may touch the UI. */
   const latest = useRef(0);
@@ -179,7 +180,7 @@ export function App() {
         <Dashboard
           summary={view.summary}
           content={content}
-          theme={resolved}
+          look={look}
           query={view.query}
           caseSensitive={view.caseSensitive}
           canChooseAnother={hasList}
@@ -197,7 +198,10 @@ export function App() {
     <>
       <header className="app-header">
         {view.screen === "start" ? <span /> : <span className="t-card">Nostos</span>}
-        <ThemeToggle choice={choice} onCycle={cycle} />
+        <span className="app-header-controls">
+          <ThemePicker themeId={appearance.themeId} onChange={setTheme} />
+          <ThemeToggle choice={appearance.mode} onCycle={cycleMode} />
+        </span>
       </header>
       {body}
     </>

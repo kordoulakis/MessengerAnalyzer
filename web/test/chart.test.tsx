@@ -7,6 +7,7 @@ const purge = vi.fn();
 vi.mock("../src/charts/plotly", () => ({ loadPlotly: () => Promise.resolve({ react, purge }) }));
 
 import { Chart } from "../src/charts/Chart";
+import { lookFor, themeById } from "../src/themes";
 
 const chart: ChartData = {
   id: "kinds",
@@ -23,7 +24,7 @@ afterEach(cleanup);
 
 describe("<Chart>", () => {
   it("renders title, subtitle and data table, and draws with Plotly", async () => {
-    const { unmount } = render(<Chart chart={chart} theme="light" />);
+    const { unmount } = render(<Chart chart={chart} look={lookFor(themeById("default"), "light")} />);
     expect(screen.getByText("Message types")).toBeTruthy();
     expect(screen.getByText("Text, photos, calls and everything else.")).toBeTruthy();
     expect(screen.getByText("Data table")).toBeTruthy();

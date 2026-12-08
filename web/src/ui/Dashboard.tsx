@@ -3,7 +3,7 @@ import type { DashboardData } from "../analysis/dashboard";
 import type { Platform } from "../model";
 import type { Summary } from "../worker/protocol";
 import { Chart } from "../charts/Chart";
-import type { ThemeName } from "../charts/theme";
+import type { Look } from "../themes/types";
 import { Button } from "./Button";
 import { Kpis } from "./Kpis";
 import { Search } from "./Search";
@@ -18,7 +18,7 @@ export interface DashboardProps {
   summary: Summary;
   /** What to show under the search box: the dashboard, search results, a "no matches" message, or null while searching. */
   content: DashboardData | { empty: string } | null;
-  theme: ThemeName;
+  look: Look;
   query: string;
   caseSensitive: boolean;
   canChooseAnother: boolean;
@@ -30,7 +30,7 @@ export interface DashboardProps {
 }
 
 /** The KPIs and charts. Memoised: list title events re-render the page, never these. */
-const Content = memo(function Content({ content, theme }: { content: DashboardData | { empty: string } | null; theme: ThemeName }) {
+const Content = memo(function Content({ content, look }: { content: DashboardData | { empty: string } | null; look: Look }) {
   if (content === null) return <p className="empty-message">Searching…</p>;
   if ("empty" in content) return <p className="empty-message">{content.empty}</p>;
   return (
@@ -38,7 +38,7 @@ const Content = memo(function Content({ content, theme }: { content: DashboardDa
       <Kpis kpis={content.kpis} />
       <div className="grid">
         {content.charts.map((chart) => (
-          <Chart key={chart.id} chart={chart} theme={theme} />
+          <Chart key={chart.id} chart={chart} look={look} />
         ))}
       </div>
     </>
@@ -77,7 +77,7 @@ export function Dashboard(p: DashboardProps) {
         onQuery={p.onQuery}
         onCaseSensitive={p.onCaseSensitive}
       />
-      <Content content={p.content} theme={p.theme} />
+      <Content content={p.content} look={p.look} />
     </main>
   );
 }

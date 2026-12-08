@@ -32,9 +32,9 @@ const h = vi.hoisted(() => {
 });
 vi.mock("../src/worker/client", () => ({ NostosClient: h.FakeClient }));
 vi.mock("../src/charts/Chart", () => ({
-  Chart: ({ chart, theme }: { chart: { title: string; table: { columns: string[] } }; theme: string }) => (
+  Chart: ({ chart, look }: { chart: { title: string; table: { columns: string[] } }; look: { mode: string } }) => (
     h.chartRenders.count++,
-    <section data-testid="chart" data-theme={theme}>
+    <section data-testid="chart" data-theme={look.mode}>
       <h2>{chart.title}</h2>
       <table>
         <thead>
@@ -104,6 +104,7 @@ async function toChat(container: HTMLElement, platform: Summary["platform"] = "m
 }
 
 beforeEach(() => {
+  localStorage.clear();
   h.FakeClient.instances.length = 0;
   h.FakeClient.setup = () => undefined;
   vi.stubGlobal("matchMedia", (q: string) => ({ matches: false, media: q, addEventListener: () => undefined, removeEventListener: () => undefined }));
@@ -313,6 +314,27 @@ describe("chat screen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open other files" }));
     expect(screen.getByRole("button", { name: "Choose files" })).toBeTruthy();
     expect(fake().terminate).toHaveBeenCalled();
+  });
+
+  it("switching mode keeps the open chat, the search query and its results", async () => {
+    await toChat(document.body);
+    fake().search.mockResolvedValue(searchData satisfies SearchResult);
+    const box = screen.getByLabelText("Search words or phrases") as HTMLInputElement;
+    fireEvent.change(box, { target: { value: "coffee" } });
+    act(() => void vi.advanceTimersByTime(201));
+    await waitFor(() => expect(screen.getAllByTestId("chart")[0]!.textContent).toContain(searchData.charts[0]!.title));
+    const calls = fake().search.mock.calls.length;
+    const toggle = screen.getByRole("button", { name: /Theme:/ });
+    fireEvent.click(toggle);
+    fireEvent.click(toggle);
+    expect(toggle.textContent).toBe("Theme: Dark");
+    expect((screen.getByLabelText("Search words or phrases") as HTMLInputElement).value).toBe("coffee");
+    expect(screen.getByRole("heading", { name: summary.title })).toBeTruthy();
+    expect(screen.getAllByTestId("chart")).toHaveLength(searchData.charts.length);
+    expect(screen.getAllByTestId("chart")[0]!.textContent).toContain(searchData.charts[0]!.title);
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(fake().search.mock.calls.length).toBe(calls);
+    expect(fake().terminate).not.toHaveBeenCalled();
   });
 
   it("theme toggle re-renders charts", async () => {

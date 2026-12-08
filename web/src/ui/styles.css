@@ -8,6 +8,8 @@
   margin: 0 auto;
   padding: var(--space-4);
 }
+.app-header-controls { display: flex; align-items: center; gap: var(--space-3); }
+.theme-picker { display: flex; align-items: center; gap: var(--space-2); }
 
 .narrow { max-width: 640px; margin: 0 auto; padding: 0 var(--space-4) var(--space-8); }
 .wide-page { max-width: 1200px; margin: 0 auto; padding: 0 var(--space-4) var(--space-8); }

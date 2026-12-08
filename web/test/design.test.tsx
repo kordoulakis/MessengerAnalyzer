@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -8,32 +8,13 @@ import { NOSTOS } from "../src/themes/nostos";
 import { ACCENT, SPACING } from "../src/themes/shared";
 import { Button } from "../src/ui/Button";
 import { Progress } from "../src/ui/Progress";
-import { ThemeToggle } from "../src/ui/ThemeToggle";
 import { contrast } from "../src/ui/contrast";
-import { useTheme } from "../src/ui/theme";
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   delete document.documentElement.dataset.theme;
 });
-
-function mockMatchMedia(dark: boolean) {
-  let matches = dark;
-  const listeners = new Set<() => void>();
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    get matches() {
-      return matches;
-    },
-    media: query,
-    addEventListener: (_: string, fn: () => void) => listeners.add(fn),
-    removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
-  }));
-  return (next: boolean) => {
-    matches = next;
-    listeners.forEach((fn) => fn());
-  };
-}
 
 describe("themes", () => {
   const MODES = ["light", "dark"] as const;
@@ -47,6 +28,7 @@ describe("themes", () => {
         expect(contrast(p.text2, p.surface)).toBeGreaterThanOrEqual(4.5);
         p.tiles.forEach((t, i) => {
           expect(contrast(t.fg, t.bg), `tile ${i + 1}`).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(p.text2, t.bg), `tile ${i + 1} text2`).toBeGreaterThanOrEqual(4.5);
         });
         p.people.forEach((c, i) => {
           expect(contrast(c, p.surface), `people ${i + 1} ${c}`).toBeGreaterThanOrEqual(3);
@@ -146,52 +128,6 @@ describe("themes", () => {
     for (const f of scanned) {
       expect(readFileSync(f, "utf8"), f).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
     }
-  });
-});
-
-describe("theme", () => {
-  it("toggle cycles and sets data-theme", () => {
-    mockMatchMedia(false);
-    function Host() {
-      const { choice, cycle } = useTheme();
-      return <ThemeToggle choice={choice} onCycle={cycle} />;
-    }
-    render(<Host />);
-    const btn = screen.getByRole("button");
-    expect(btn.textContent).toBe("Theme: Auto");
-    fireEvent.click(btn);
-    expect(btn.textContent).toBe("Theme: Light");
-    expect(document.documentElement.dataset.theme).toBe("light");
-    fireEvent.click(btn);
-    expect(btn.textContent).toBe("Theme: Dark");
-    expect(document.documentElement.dataset.theme).toBe("dark");
-    fireEvent.click(btn);
-    expect(btn.textContent).toBe("Theme: Auto");
-    expect(document.documentElement.dataset.theme).toBeUndefined();
-  });
-
-  it("color-scheme follows the resolved theme", () => {
-    const set = mockMatchMedia(false);
-    const { result } = renderHook(() => useTheme());
-    const scheme = () => document.documentElement.style.colorScheme;
-    expect(scheme()).toBe("light");
-    act(() => set(true));
-    expect(scheme()).toBe("dark");
-    act(() => result.current.cycle());
-    expect(scheme()).toBe("light");
-    act(() => result.current.cycle());
-    expect(scheme()).toBe("dark");
-  });
-
-  it("auto follows the system", () => {
-    const set = mockMatchMedia(false);
-    const { result } = renderHook(() => useTheme());
-    expect(result.current.resolved).toBe("light");
-    act(() => set(true));
-    expect(result.current.resolved).toBe("dark");
-    act(() => result.current.cycle());
-    expect(result.current.choice).toBe("light");
-    expect(result.current.resolved).toBe("light");
   });
 });
 

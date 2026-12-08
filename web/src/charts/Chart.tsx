@@ -3,7 +3,8 @@ import type { Cell } from "../analysis/tables";
 import type { ChartData } from "../analysis/dashboard";
 import { figureFor } from "./figures";
 import { loadPlotly, type PlotlyLike } from "./plotly";
-import { THEMES, type ThemeName } from "./theme";
+import type { Look } from "../themes/types";
+import { THEMES as PLOTLY_THEMES } from "./theme";
 
 const CONFIG = { responsive: true, displaylogo: false, modeBarButtonsToRemove: ["lasso2d", "select2d", "autoScale2d"] };
 
@@ -16,10 +17,10 @@ function cell(v: Cell): string {
   return v;
 }
 
-export function Chart({ chart, theme }: { chart: ChartData; theme: ThemeName }) {
+export function Chart({ chart, look }: { chart: ChartData; look: Look }) {
   const plot = useRef<HTMLDivElement>(null);
   const loaded = useRef<PlotlyLike | undefined>(undefined);
-  const { data, layout, height } = useMemo(() => figureFor(chart, THEMES[theme]), [chart, theme]);
+  const { data, layout, height } = useMemo(() => figureFor(chart, PLOTLY_THEMES[look.mode]), [chart, look.mode]);
 
   useEffect(() => {
     const div = plot.current;
