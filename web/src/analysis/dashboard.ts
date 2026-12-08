@@ -52,10 +52,10 @@ const TOP = 20;
 // ------------------------------------------------------------------ number and date formats
 
 /** Python's `format(x, f".{digits}f")`: exact decimal expansion, ties to even (JS `toFixed` rounds ties up). */
-function fixed(x: number, digits: number): string {
+export function fixed(x: number, digits: number): string {
   const up = x.toFixed(digits);
   const long = x.toFixed(Math.min(100, digits + 30));
-  const cut = long.slice(0, long.length - 30);
+  const cut = long.slice(0, long.length - 30).replace(/\.$/, "");
   const tail = long.slice(long.length - 30);
   const isTie = /^50*$/.test(tail);
   if (!isTie) return up;
@@ -360,7 +360,9 @@ export function dashboardData(conv: Conversation, tz: string): DashboardData {
   };
 }
 
+// Python: ChartUnavailable for an empty list, ValueError (from keyword_pattern) for blank entries.
 const NO_KEYWORDS = "Give at least one word or phrase to search for";
+const BLANK_KEYWORDS = "At least one non-empty keyword is required";
 
 /** Who said `keywords`, when and how often (`search_page`); `{ empty }` carries the message to show instead. */
 export function searchData(
@@ -369,14 +371,14 @@ export function searchData(
   tz: string,
   caseSensitive = false,
 ): DashboardData | { empty: string } {
+  if (keywords.length === 0) return { empty: NO_KEYWORDS };
   let hits: Message[];
   try {
     hits = filterKeywords(conv.messages, keywords, caseSensitive);
   } catch (e) {
-    if (e instanceof RangeError) return { empty: NO_KEYWORDS };
+    if (e instanceof RangeError) return { empty: BLANK_KEYWORDS };
     throw e;
   }
-  if (keywords.length === 0) return { empty: NO_KEYWORDS };
   if (hits.length === 0) return { empty: `No messages mention ${keywords.map((k) => `“${k}”`).join(", ")}` };
 
   const clock = new LocalClock(tz);

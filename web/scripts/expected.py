@@ -45,6 +45,7 @@ FIXTURE_KEYWORDS: dict[str, list[str]] = {
     "whatsapp-iphone.txt": ["Hi"],
     "whatsapp-android.txt": ["Hi"],
     "sample": ["coffee"],
+    "sample10": ["coffee"],
 }
 
 
