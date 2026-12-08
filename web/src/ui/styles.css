@@ -118,7 +118,7 @@ h1, h2 { margin: 0; }
 .kpi:nth-child(5n+5) { background: var(--tile-5-bg); }
 .kpi:nth-child(5n+5) .kpi-value { color: var(--tile-5-fg); }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: var(--space-4); }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--space-4) var(--space-4) var(--space-1); min-width: 0; box-shadow: var(--card-shadow); }
+.card { container-type: inline-size; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--space-4) var(--space-4) var(--space-1); min-width: 0; box-shadow: var(--card-shadow); }
 .card.wide { grid-column: 1 / -1; }
 .card h2 { font-size: 16px; line-height: 1.4; font-weight: var(--title-weight); }
 .card .sub { color: var(--text-2); font-size: 13px; line-height: 1.4; margin: 2px 0 var(--space-2); }
@@ -130,3 +130,5 @@ h1, h2 { margin: 0; }
 .card th, .card td { padding: var(--space-1) 10px; border-bottom: 1px solid var(--grid); text-align: right; white-space: nowrap; }
 .card th:first-child, .card td:first-child { text-align: left; }
 .card thead th { position: sticky; top: 0; background: var(--surface); color: var(--text-2); font-weight: 600; }
+.range-buttons { display: flex; gap: var(--space-1); justify-content: flex-end; margin-bottom: var(--space-1); }
+@container (max-width: 600px) { .range-buttons { display: none; } }
