@@ -2,7 +2,9 @@
 
 The browser version of Nostos: drop chat exports on the page and get the dashboard and
 keyword search. All parsing and analysis run in a Web Worker on your device, and the
-page's Content-Security-Policy (`connect-src 'none'`) means nothing can be sent anywhere.
+built page's Content-Security-Policy (`connect-src 'none'`) blocks network requests from
+the page. The CSP is added at build time, so `npm run dev` runs without it; the built site
+in `dist/` (and the e2e tests) have it.
 How the code is layered is described in [../docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).
 
 ## Develop

@@ -11,8 +11,9 @@ test("no requests after load", async ({ page, baseURL }) => {
   page.on("request", (request) => urls.push(request.url()));
   await pickFiles(page, META_ZIPS);
   await page.getByRole("button", { name: "Ana" }).click();
-  await page.getByLabel(SEARCH_LABEL).fill("hello");
-  await expect(page.getByText(/no matches|Messages/i).first()).toBeVisible();
+  await page.getByLabel(SEARCH_LABEL).fill("two");
+  // "Said most by" is a search KPI: the dashboard has none, so this waits for the results.
+  await expect(page.getByText("Said most by", { exact: true })).toBeVisible();
   await page.waitForTimeout(500); // a stray beacon would show up by now
 
   expect(urls.length, "the worker and Plotly chunks were requested").toBeGreaterThan(0);
