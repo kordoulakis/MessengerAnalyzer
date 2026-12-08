@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { DashboardData } from "../analysis/dashboard";
 import type { Platform } from "../model";
 import type { Summary } from "../worker/protocol";
@@ -15,8 +16,8 @@ const date = (ms: number) =>
 
 export interface DashboardProps {
   summary: Summary;
-  /** What to show under the search box: the dashboard, search results, or a "no matches" message. */
-  content: DashboardData | { empty: string };
+  /** What to show under the search box: the dashboard, search results, a "no matches" message, or null while searching. */
+  content: DashboardData | { empty: string } | null;
   theme: ThemeName;
   query: string;
   caseSensitive: boolean;
@@ -28,6 +29,22 @@ export interface DashboardProps {
   onOpenOther(): void;
 }
 
+/** The KPIs and charts. Memoised: list title events re-render the page, never these. */
+const Content = memo(function Content({ content, theme }: { content: DashboardData | { empty: string } | null; theme: ThemeName }) {
+  if (content === null) return <p className="empty-message">Searching…</p>;
+  if ("empty" in content) return <p className="empty-message">{content.empty}</p>;
+  return (
+    <>
+      <Kpis kpis={content.kpis} />
+      <div className="grid">
+        {content.charts.map((chart) => (
+          <Chart key={chart.id} chart={chart} theme={theme} />
+        ))}
+      </div>
+    </>
+  );
+});
+
 export function Dashboard(p: DashboardProps) {
   const { summary } = p;
   const other = OTHER[summary.platform];
@@ -37,7 +54,8 @@ export function Dashboard(p: DashboardProps) {
         <div className="chat-head-text">
           <h1 className="t-title">{summary.title}</h1>
           <p className="t-small subtle">
-            {summary.participants.join(", ")} · {date(summary.from)} to {date(summary.to)}
+            {summary.participants.join(", ")} ·{" "}
+            {summary.messages === 0 ? "no messages" : `${date(summary.from)} to ${date(summary.to)}`}
           </p>
           {other && (
             <p className="t-small subtle">
@@ -59,18 +77,7 @@ export function Dashboard(p: DashboardProps) {
         onQuery={p.onQuery}
         onCaseSensitive={p.onCaseSensitive}
       />
-      {"empty" in p.content ? (
-        <p className="empty-message">{p.content.empty}</p>
-      ) : (
-        <>
-          <Kpis kpis={p.content.kpis} />
-          <div className="grid">
-            {p.content.charts.map((chart) => (
-              <Chart key={chart.id} chart={chart} theme={p.theme} />
-            ))}
-          </div>
-        </>
-      )}
+      <Content content={p.content} theme={p.theme} />
     </main>
   );
 }

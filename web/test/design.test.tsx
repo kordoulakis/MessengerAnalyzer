@@ -124,6 +124,19 @@ describe("theme", () => {
     expect(document.documentElement.dataset.theme).toBeUndefined();
   });
 
+  it("color-scheme follows the resolved theme", () => {
+    const set = mockMatchMedia(false);
+    const { result } = renderHook(() => useTheme());
+    const scheme = () => document.documentElement.style.colorScheme;
+    expect(scheme()).toBe("light");
+    act(() => set(true));
+    expect(scheme()).toBe("dark");
+    act(() => result.current.cycle());
+    expect(scheme()).toBe("light");
+    act(() => result.current.cycle());
+    expect(scheme()).toBe("dark");
+  });
+
   it("auto follows the system", () => {
     const set = mockMatchMedia(false);
     const { result } = renderHook(() => useTheme());

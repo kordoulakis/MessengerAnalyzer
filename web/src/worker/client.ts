@@ -42,6 +42,8 @@ export class NostosClient {
   private readonly pending = new Map<number, Pending>();
   private nextId = 1;
   private searchSeq = 0;
+  /** Set once the worker has crashed: it will never answer again. */
+  private dead = false;
   private titleCb: (id: string, title: string, participants: string[]) => void = () => undefined;
   private progressCb: (p: Progress) => void = () => undefined;
 
@@ -98,6 +100,7 @@ export class NostosClient {
       | Omit<Extract<Request, { type: "search" }>, "id">,
     seq?: number,
   ): Promise<ResponseValue> {
+    if (this.dead) return Promise.reject(new Error(GENERIC_ERROR));
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject, ...(seq !== undefined ? { seq } : {}) });
@@ -105,9 +108,10 @@ export class NostosClient {
     });
   }
 
-  /** The worker failed to load or died: nothing pending will ever be answered. */
+  /** The worker failed to load or died: nothing pending, or asked later, will ever be answered. */
   private crashed(e: unknown): void {
     console.error(e);
+    this.dead = true;
     const waiting = [...this.pending.values()];
     this.pending.clear();
     for (const entry of waiting) entry.reject(new Error(GENERIC_ERROR));

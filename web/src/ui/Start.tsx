@@ -1,12 +1,12 @@
 import { DropArea } from "./DropArea";
 
-export function Start({ onFiles }: { onFiles(files: File[]): void }) {
+export function Start({ onFiles, onError }: { onFiles(files: File[]): void; onError(): void }) {
   return (
     <main className="narrow">
       <h1 className="t-wordmark">Nostos</h1>
       <p className="lede">See how you talk: statistics and charts from your chat history.</p>
       <p className="privacy">Your chats never leave this device. Nothing is uploaded.</p>
-      <DropArea onFiles={onFiles} />
+      <DropArea onFiles={onFiles} onError={onError} />
       <section className="howto">
         <h2 className="t-card">How to get your chats</h2>
         <details>

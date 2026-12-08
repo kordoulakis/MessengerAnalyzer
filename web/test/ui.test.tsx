@@ -28,11 +28,12 @@ const h = vi.hoisted(() => {
       this.progressCb = cb;
     }
   }
-  return { FakeClient };
+  return { FakeClient, chartRenders: { count: 0 } };
 });
 vi.mock("../src/worker/client", () => ({ NostosClient: h.FakeClient }));
 vi.mock("../src/charts/Chart", () => ({
   Chart: ({ chart, theme }: { chart: { title: string; table: { columns: string[] } }; theme: string }) => (
+    h.chartRenders.count++,
     <section data-testid="chart" data-theme={theme}>
       <h2>{chart.title}</h2>
       <table>
@@ -142,6 +143,29 @@ describe("start screen", () => {
     fireEvent.drop(area, { dataTransfer: { files: [], items: [] } });
     expect(area.className).not.toContain("dragging");
   });
+
+  it("a file dropped outside the drop area is not opened by the browser", () => {
+    render(<App />);
+    for (const type of ["dragover", "drop"]) {
+      const e = new Event(type, { bubbles: true, cancelable: true });
+      document.body.dispatchEvent(e);
+      expect(e.defaultPrevented, type).toBe(true);
+    }
+  });
+
+  it("a drop that cannot be read shows the generic error", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    render(<App />);
+    const area = screen.getByRole("group", { name: "Drop your files here" });
+    const entry = {
+      isFile: false,
+      isDirectory: true,
+      fullPath: "/x",
+      createReader: () => ({ readEntries: (_ok: unknown, fail: (e: unknown) => void) => fail(new Error("denied")) }),
+    };
+    fireEvent.drop(area, { dataTransfer: { files: [], items: [{ kind: "file", webkitGetAsEntry: () => entry }] } });
+    await screen.findByText("Something went wrong reading these files.");
+  });
 });
 
 describe("chat list", () => {
@@ -162,6 +186,21 @@ describe("chat list", () => {
     expect(screen.getByRole("button", { name: "Choose another chat" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Choose another chat" }));
     expect(screen.getByRole("heading", { name: "Chats" })).toBeTruthy();
+  });
+
+  it("titles arriving after a chat is open do not re-render its charts", async () => {
+    start((c) => c.open.mockReturnValue(resolved({ kind: "choose", chats } satisfies OpenResult)));
+    upload(document.body);
+    await screen.findByRole("heading", { name: "Chats" });
+    fake().choose.mockReturnValue(resolved(summary));
+    fake().dashboard.mockResolvedValue(dashboard);
+    fireEvent.click(screen.getByRole("button", { name: "alex" }));
+    await screen.findByRole("heading", { name: summary.title });
+    const before = h.chartRenders.count;
+    act(() => fake().titleCb("inbox/bea_2", "Beatrice", ["Beatrice", "Me"]));
+    act(() => fake().titleCb("archived_threads/cy_3", "Cy", ["Cy", "Me"]));
+    expect(h.chartRenders.count).toBe(before);
+    expect(screen.getAllByTestId("chart")).toHaveLength(dashboard.charts.length);
   });
 });
 
@@ -204,6 +243,45 @@ describe("chat screen", () => {
     act(() => void vi.advanceTimersByTime(250));
     await screen.findByText("No messages mention “zzz”.");
     expect(screen.queryAllByTestId("chart")).toHaveLength(0);
+  });
+
+  it("a new query never shows the previous query's results while it waits", async () => {
+    await toChat(document.body);
+    fake().search.mockResolvedValueOnce({ empty: "first" }).mockReturnValueOnce(new Promise(() => undefined));
+    const box = screen.getByLabelText("Search words or phrases");
+    fireEvent.change(box, { target: { value: "a" } });
+    act(() => void vi.advanceTimersByTime(250));
+    await screen.findByText("first");
+    fireEvent.change(box, { target: { value: "ab" } });
+    expect(screen.queryByText("first")).toBeNull();
+    expect(screen.getByText("Searching…")).toBeTruthy();
+    expect(screen.queryAllByTestId("chart")).toHaveLength(0);
+    act(() => void vi.advanceTimersByTime(250));
+    expect(screen.queryByText("first")).toBeNull();
+    expect(screen.getByText("Searching…")).toBeTruthy();
+  });
+
+  it("changing case sensitivity drops the old results too", async () => {
+    await toChat(document.body);
+    fake().search.mockResolvedValueOnce({ empty: "first" }).mockReturnValueOnce(new Promise(() => undefined));
+    fireEvent.change(screen.getByLabelText("Search words or phrases"), { target: { value: "a" } });
+    act(() => void vi.advanceTimersByTime(250));
+    await screen.findByText("first");
+    fireEvent.click(screen.getByRole("checkbox"));
+    expect(screen.queryByText("first")).toBeNull();
+  });
+
+  it("an empty chat says it has no messages, as Python does", async () => {
+    start((c) => {
+      c.dashboard.mockResolvedValue(dashboard);
+      c.open.mockReturnValue(
+        resolved({ kind: "single", chatId: "x", summary: { ...summary, messages: 0, from: 0, to: 0 } } satisfies OpenResult),
+      );
+    });
+    upload(document.body);
+    await screen.findByRole("heading", { name: summary.title });
+    expect(screen.getByText(/· no messages$/)).toBeTruthy();
+    expect(screen.queryByText(/1970/)).toBeNull();
   });
 
   it("a superseded search never overwrites newer results", async () => {

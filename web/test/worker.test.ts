@@ -245,6 +245,17 @@ describe("client", () => {
     expect(spy).toHaveBeenCalled();
   });
 
+  it("after a crash with nothing pending, new calls reject at once and post nothing", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { worker, sent } = fakeWorker();
+    const client = new NostosClient({ tz: "UTC", createWorker: () => worker });
+    worker.onerror!(new Error("oom"));
+    await expect(client.choose("x")).rejects.toThrow("Something went wrong reading these files.");
+    await expect(client.dashboard()).rejects.toThrow("Something went wrong reading these files.");
+    await expect(client.search(["a"], false)).rejects.toThrow("Something went wrong reading these files.");
+    expect(sent).toHaveLength(0);
+  });
+
   it("onmessageerror rejects too", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const { worker } = fakeWorker();

@@ -2,7 +2,7 @@ import { useRef, useState, type DragEvent } from "react";
 import { Button } from "./Button";
 import { canPickFolder, filesFromDrop } from "./dropped";
 
-export function DropArea({ onFiles }: { onFiles(files: File[]): void }) {
+export function DropArea({ onFiles, onError }: { onFiles(files: File[]): void; onError(): void }) {
   const [dragging, setDragging] = useState(false);
   const depth = useRef(0);
   const files = useRef<HTMLInputElement>(null);
@@ -31,9 +31,15 @@ export function DropArea({ onFiles }: { onFiles(files: File[]): void }) {
     e.preventDefault();
     depth.current = 0;
     setDragging(false);
-    void filesFromDrop(e.dataTransfer).then((list) => {
-      if (list.length > 0) onFiles(list);
-    });
+    filesFromDrop(e.dataTransfer).then(
+      (list) => {
+        if (list.length > 0) onFiles(list);
+      },
+      (error: unknown) => {
+        console.error(error);
+        onError();
+      },
+    );
   };
 
   return (

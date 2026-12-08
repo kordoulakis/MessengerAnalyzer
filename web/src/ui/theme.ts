@@ -31,5 +31,11 @@ export function useTheme(): { choice: ThemeChoice; resolved: "light" | "dark"; c
 
   const cycle = useCallback(() => setChoice((c) => NEXT[c]), []);
   const resolved = choice === "auto" ? (dark ? "dark" : "light") : choice;
+
+  // Native controls (checkboxes, the search field's clear button, scrollbars) follow the theme.
+  useEffect(() => {
+    document.documentElement.style.colorScheme = resolved;
+  }, [resolved]);
+
   return { choice, resolved, cycle };
 }

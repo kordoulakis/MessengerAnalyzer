@@ -24,6 +24,7 @@ export type Screen =
       dashboard: DashboardData;
       query: string;
       caseSensitive: boolean;
+      /** Results of the current query; null while it waits (never an earlier query's). */
       results: SearchResult | null;
     }
   | { screen: "error"; message: string; back: "start" | "choose" };
@@ -84,9 +85,9 @@ export function reducer(state: State, action: Action): State {
         },
       };
     case "query":
-      return view.screen === "chat" ? { ...state, view: { ...view, query: action.query } } : state;
+      return view.screen === "chat" ? { ...state, view: { ...view, query: action.query, results: null } } : state;
     case "caseSensitive":
-      return view.screen === "chat" ? { ...state, view: { ...view, caseSensitive: action.value } } : state;
+      return view.screen === "chat" ? { ...state, view: { ...view, caseSensitive: action.value, results: null } } : state;
     case "results":
       return view.screen === "chat" ? { ...state, view: { ...view, results: action.results } } : state;
     case "error":

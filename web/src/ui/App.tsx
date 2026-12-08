@@ -49,6 +49,22 @@ export function App() {
 
   useEffect(() => dropClient, [dropClient]);
 
+  // A file dropped outside the drop area must not make the browser open it (and lose the chat).
+  useEffect(() => {
+    const over = (e: DragEvent) => {
+      if (e.defaultPrevented) return; // the drop area accepts it
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "none";
+    };
+    const drop = (e: DragEvent) => e.preventDefault();
+    window.addEventListener("dragover", over);
+    window.addEventListener("drop", drop);
+    return () => {
+      window.removeEventListener("dragover", over);
+      window.removeEventListener("drop", drop);
+    };
+  }, []);
+
   const hasList = state.list !== null;
 
   /** Start an open/choose; its result lands on the screen unless a newer one began (never settling is fine). */
@@ -135,7 +151,9 @@ export function App() {
   let body;
   switch (view.screen) {
     case "start":
-      body = <Start onFiles={openFiles} />;
+      body = (
+        <Start onFiles={openFiles} onError={() => dispatch({ type: "error", message: GENERIC_ERROR, back: "start" })} />
+      );
       break;
     case "loading":
       body = <Loading progress={view.progress} />;
@@ -155,12 +173,12 @@ export function App() {
       );
       break;
     case "chat": {
-      // A blank query shows the dashboard even if results from an earlier query are still stored.
-      const results = keywordsOf(view.query).length > 0 ? view.results : null;
+      // A blank query shows the dashboard; a query still waiting for its results shows "Searching…".
+      const content = keywordsOf(view.query).length === 0 ? view.dashboard : view.results;
       body = (
         <Dashboard
           summary={view.summary}
-          content={results ?? view.dashboard}
+          content={content}
           theme={resolved}
           query={view.query}
           caseSensitive={view.caseSensitive}
